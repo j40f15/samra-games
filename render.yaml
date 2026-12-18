@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: saha-games
+    name: samra-games
     runtime: node
     plan: free
     buildCommand: npm install
