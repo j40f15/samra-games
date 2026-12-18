@@ -14,25 +14,50 @@ function themeVars(id) {
   return Object.fromEntries(THEME_KEYS.map((k, i) => [k, vals[i]]));
 }
 
+// خلط لونين: t = نسبة اللون الأول
+function mix(a, b, t) {
+  const h = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16));
+  const x = h(a), y = h(b);
+  return '#' + x.map((v, i) => Math.round(v * t + y[i] * (1 - t)).toString(16).padStart(2, '0')).join('');
+}
+
+// الوضع الداكن: نفس ألوان الثيم بس الخلفية داكنة والكلام فاتح
+function darkVars(v) {
+  return {
+    ...v,
+    bg: mix(v.wine2, '#121010', 0.28), sand2: mix(v.wine2, '#1a1614', 0.35),
+    panel: mix(v.wine2, '#1e1a18', 0.3), panel2: mix(v.wine2, '#24201d', 0.3),
+    line: mix(v.wine, '#3a332e', 0.35), surface: mix(v.wine2, '#2a2420', 0.25),
+    ink: '#f3eadc', mute: mix(v.ochre, '#a89a8a', 0.25), brand: v.ochre,
+    wine: mix(v.wine, '#ffffff', 0.88),
+  };
+}
+
 const svgUrl = (s) => `url("data:image/svg+xml,${encodeURIComponent(s)}")`;
 
-function applyTheme(id) {
+function applyTheme(id, mode) {
   if (!THEMES[id]) id = 'samra';
-  const v = themeVars(id);
+  if (mode !== 'dark' && mode !== 'light') mode = document.documentElement.dataset.mode || 'light';
+  let v = themeVars(id);
+  v = mode === 'dark' ? darkVars(v) : { ...v, surface: v.cream, brand: v.wine };
   const root = document.documentElement;
-  for (const k of THEME_KEYS) root.style.setProperty('--' + k, v[k]);
+  for (const k of Object.keys(v)) root.style.setProperty('--' + k, v[k]);
   // شريط السدو ونقشة الخلفية بألوان الثيم
   root.style.setProperty('--sadu', svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' width='24' height='12'><rect width='24' height='12' fill='${v.wine}'/><path d='M0 0 L6 6 L0 12 Z M24 0 L18 6 L24 12 Z' fill='${v.ochre}'/><path d='M12 2 L16 6 L12 10 L8 6 Z' fill='${v.cream}'/></svg>`));
-  root.style.setProperty('--pattern', svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48'><g fill='none' stroke='${v.wine}' stroke-width='1.2'><path d='M24 4 L44 24 L24 44 L4 24 Z'/><path d='M24 14 L34 24 L24 34 L14 24 Z'/></g><circle cx='24' cy='24' r='2' fill='${v.wine}'/></svg>`));
+  root.style.setProperty('--pattern', svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48'><g fill='none' stroke='${v.brand}' stroke-width='1.2'><path d='M24 4 L44 24 L24 44 L4 24 Z'/><path d='M24 14 L34 24 L24 34 L14 24 Z'/></g><circle cx='24' cy='24' r='2' fill='${v.brand}'/></svg>`));
   root.dataset.theme = id;
+  root.dataset.mode = mode;
+  root.style.colorScheme = mode;
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = v.bg;
-  try { localStorage.setItem('samra-theme', id); } catch (e) {}
+  try { localStorage.setItem('samra-theme', id); localStorage.setItem('samra-mode', mode); } catch (e) {}
 }
 
 function openThemes() {
-  const cur = document.documentElement.dataset.theme;
-  $('modalBody').innerHTML = `<h2>🎨 اختر لونك</h2><p class="mute">اللون يتغير عندك أنت بس.</p><div class="themes">${
+  const cur = document.documentElement.dataset.theme, mode = document.documentElement.dataset.mode;
+  $('modalBody').innerHTML = `<h2>🎨 اختر لونك</h2><p class="mute">اللون يتغير عندك أنت بس.</p><div class="modes">
+    <button class="btn${mode === 'light' ? ' on' : ''}" onclick="applyTheme('${cur}','light'); openThemes()">☀️ فاتح</button>
+    <button class="btn${mode === 'dark' ? ' on' : ''}" onclick="applyTheme('${cur}','dark'); openThemes()">🌙 داكن</button></div><div class="themes">${
     Object.entries(THEMES).map(([id, t]) => {
       const v = themeVars(id);
       return `<button class="theme-opt${id === cur ? ' sel' : ''}" onclick="applyTheme('${id}'); openThemes()" style="--t1:${v.wine};--t2:${v.ochre};--t3:${v.bg};--t4:${v.clay}">
@@ -41,4 +66,4 @@ function openThemes() {
   $('modal').classList.remove('hidden');
 }
 
-try { applyTheme(localStorage.getItem('samra-theme')); } catch (e) { applyTheme('samra'); }
+try { applyTheme(localStorage.getItem('samra-theme'), localStorage.getItem('samra-mode')); } catch (e) { applyTheme('samra'); }
