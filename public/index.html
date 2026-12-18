@@ -5,11 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#efe3cc">
 <meta name="description" content="سمرة — ألعاب جماعية للربع. كل واحد بجواله، ادخل باسمك والعب مع ربعك.">
-<meta property="og:title" content="سمرة — ألعاب الربع">
-<meta property="og:description" content="ألعاب جماعية فخمة، كل واحد بجواله.">
-<meta property="og:image" content="/logo.svg">
+<meta property="og:title" content="سمرة — ألعاب السمرة مع الربع">
+<meta property="og:description" content="افتح مجلسك، ربعك يمسحون الباركود، وكل واحد يلعب من جواله.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://samra-games-1o42.onrender.com/">
+<meta property="og:image" content="https://samra-games-1o42.onrender.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="/manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="سمرة">
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/logo.svg">
+<link rel="apple-touch-icon" href="/icon-512.png">
 <title>سمرة — ألعاب جماعية</title>
 <link rel="stylesheet" href="/style.css">
 <script src="/theme.js"></script>
@@ -50,6 +58,7 @@
       <button class="btn big" type="submit">ادخل غرفتهم</button>
     </details>
   </form>
+  <button id="installBtn" class="btn install-btn hidden" type="button" onclick="installApp()">📲 نزّل سمرة على جوالك</button>
   <div class="steps rise">
     <h3>كيف نلعب؟</h3>
     <div class="step"><i>١</i><div><b>اكتب اسمك وافتح مجلسك</b><small>غرفة خاصة لك ولربعك بس</small></div></div>
@@ -62,11 +71,12 @@
   <header class="topbar">
     <div class="top-l"><button class="btn small" onclick="leave()">خروج</button><button class="btn small" onclick="openThemes()" aria-label="غيّر اللون">🎨</button><button class="btn small snd-btn" onclick="toggleSound()" aria-label="الصوت">🔊</button></div>
     <div class="title" id="roomTitle"></div>
-    <button class="btn small" id="rulesBtn" onclick="openRules(state.game.id)">📜 القانون</button>
+    <div class="top-r"><button class="btn small" onclick="openChamps()" aria-label="أبطال السهرة">🏆</button><button class="btn small" id="rulesBtn" onclick="openRules(state.game.id)">📜 القانون</button></div>
   </header>
   <main id="content"></main>
   <footer id="hostBar" class="hostbar hidden">
     <button class="btn small" onclick="send({type:'end'})">⬅ رجوع لقائمة الألعاب</button>
+    <button class="btn small" onclick="if(confirm('تعيدون نفس اللعبة من البداية؟'))send({type:'restart'})">🔄 من جديد</button>
   </footer>
 </section>
 
@@ -74,6 +84,10 @@
   <div class="sheet"><div id="modalBody"></div><button class="btn gold big" onclick="closeModal()">فهمت 👍</button></div>
 </div>
 <div id="toast" class="toast hidden"></div>
+<div id="reactBar" class="react-bar hidden">
+  <div class="rb-list"><button onclick="react('😂')">😂</button><button onclick="react('🔥')">🔥</button><button onclick="react('👏')">👏</button><button onclick="react('😱')">😱</button><button onclick="react('🤔')">🤔</button><button onclick="react('❤️')">❤️</button></div>
+  <button class="rb-toggle" onclick="this.parentNode.classList.toggle('open')" aria-label="تفاعل">😀</button>
+</div>
 
 <script src="/icons.js"></script>
 <script src="/sound.js"></script>

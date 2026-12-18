@@ -37,7 +37,7 @@ const createRoom = () => enter('/api/create', {});
 const joinRoom = () => { const code = $('joinCode').value.trim().toUpperCase(); return code ? enter('/api/join', { code }) : createRoom(); };
 
 let pollGen = 0;
-const onState = (s) => { state = s; recvAt = Date.now(); render(); };
+const onState = (s) => { state = s; recvAt = Date.now(); render(); showReacts(s.reacts || []); };
 
 function connect() {
   if (es) es.close();
@@ -69,7 +69,7 @@ async function poll(qs, gen) {
 }
 
 function toLobby(msg) {
-  localStorage.removeItem('saha'); session = null; state = null; pollGen++;
+  localStorage.removeItem('saha'); session = null; state = null; pollGen++; seenReact = -1; $('reactBar').classList.add('hidden');
   if (es) { es.close(); es = null; }
   $('room').classList.add('hidden'); $('home').classList.remove('hidden');
   history.replaceState(null, '', location.pathname); showCreate();
@@ -112,8 +112,13 @@ function lobbyHtml() {
   <div class="card"><h3>👥 اللاعبين (${state.players.length})</h3><div class="players">
     ${state.players.map((p) => `<span class="pl ${p.online ? '' : 'off'} ${p.id === me.id ? 'me' : ''}">
       <span class="av" style="background:${avColor(p.name)}">${esc([...p.name][0])}</span>${p.id === state.hostId ? '👑' : ''} ${esc(p.name)} <span class="pts">${p.score}</span>
-      ${me.isHost && p.id !== me.id ? `<span class="x" title="طرد" onclick="kick('${p.id}')">✕</span>` : ''}</span>`).join('')}
+      ${me.isHost && p.id !== me.id ? `<span class="x" title="خلّه صاحب الغرفة" onclick="giveHost('${p.id}')">👑</span><span class="x" title="طرد" onclick="kick('${p.id}')">✕</span>` : ''}</span>`).join('')}
   </div></div>
+  ${podiumHtml()}
+  ${me.isHost ? `<div class="card host-tools"><h3>⚙️ تحكم صاحب الغرفة</h3><div class="row">
+    <button class="btn small ${state.locked ? 'gold' : ''}" onclick="send({type:'lock',on:${!state.locked}})">${state.locked ? '🔒 الغرفة مقفلة — افتحها' : '🔓 اقفل الغرفة على اللي فيها'}</button>
+    <button class="btn small" onclick="if(confirm('تصفّر نقاط الكل وتبدون سهرة جديدة؟'))send({type:'resetScores'})">🌙 سهرة جديدة (تصفير النقاط)</button>
+  </div></div>` : state.locked ? '<p class="mute center">🔒 صاحب الغرفة قفلها — ما أحد جديد يقدر يدخل</p>' : ''}
   <div class="card"><h3>🎮 اختاروا لعبة</h3>
     ${me.isHost ? '' : '<p class="mute">صاحب الغرفة 👑 هو اللي يبدأ اللعبة. تقدر تقرأ القوانين الحين.</p>'}
     <div class="games">${GAMES.map((g) => `<div class="game g-${g.id}">
@@ -124,6 +129,41 @@ function lobbyHtml() {
   </div>`;
 }
 function kick(id) { if (confirm('تطرد هذا اللاعب؟')) send({ type: 'kick', target: id }); }
+function giveHost(id) { if (confirm(`تخلي ${pname(id)} صاحب الغرفة؟`)) send({ type: 'giveHost', target: id }); }
+
+// ---------- أبطال السهرة ----------
+const ranked = () => [...state.players].sort((a, b) => b.score - a.score);
+function podiumHtml() {
+  const top = ranked().filter((p) => p.score > 0).slice(0, 3);
+  if (!top.length) return '';
+  const order = [top[1], top[0], top[2]];
+  return `<div class="card"><h3>🏆 أبطال السهرة</h3><div class="podium">${order.map((p, i) => p ? `
+    <div class="pod p${[2, 1, 3][i]}"><span class="av" style="background:${avColor(p.name)}">${esc([...p.name][0])}</span>
+    ${i === 1 ? '<span class="crown">👑</span>' : ''}<b>${esc(p.name)}</b><small>${p.score} نقطة</small><div class="step">${[2, 1, 3][i]}</div></div>` : '<div class="pod empty"></div>').join('')}
+  </div></div>`;
+}
+function openChamps() {
+  const list = ranked();
+  $('modalBody').innerHTML = `<h2>🏆 أبطال السهرة</h2>${list.some((p) => p.score) ? `<ol class="rank">${list.map((p, i) => `<li><span>${['🥇', '🥈', '🥉'][i] || i + 1 + '.'} ${esc(p.name)}</span><b>${p.score}</b></li>`).join('')}</ol>` : '<p class="mute center">ما أحد جاب نقاط للحين… العبوا! 🎮</p>'}`;
+  $('modal').classList.remove('hidden');
+}
+
+// ---------- التفاعلات ----------
+let seenReact = -1;
+function showReacts(list) {
+  const max = list.reduce((m, r) => Math.max(m, r.n), 0);
+  if (seenReact < 0) { seenReact = max; return; } // أول تحميل: ما نعيد القديم
+  for (const r of list) if (r.n > seenReact) floatReact(r);
+  seenReact = Math.max(seenReact, max);
+}
+function floatReact(r) {
+  const el = document.createElement('div'); el.className = 'react-fly';
+  el.innerHTML = `<span>${r.e}</span><small>${pname(r.by)}</small>`;
+  el.style.left = `${8 + Math.random() * 78}vw`;
+  document.body.appendChild(el); setTimeout(() => el.remove(), 3000);
+  if (r.by !== state.me.id) play('notify');
+}
+function react(e) { send({ type: 'react', e }); $('reactBar').classList.remove('open'); }
 
 function render() {
   $('home').classList.add('hidden'); $('room').classList.remove('hidden');
@@ -131,6 +171,7 @@ function render() {
   $('roomTitle').innerHTML = g ? `${gameIcon(g.id, 'inline')} ${esc(g.name)}` : `🔒 الغرفة ${esc(state.code)}`;
   $('rulesBtn').classList.toggle('hidden', !g);
   $('hostBar').classList.toggle('hidden', !(g && state.me.isHost));
+  $('reactBar').classList.remove('hidden');
 
   document.body.dataset.game = g ? g.id : '';
 
@@ -142,6 +183,7 @@ function render() {
   const key = `${g?.id}|${v.phase}|${v.n ?? v.round ?? ''}|${v.turn ?? ''}|${v.winner ?? ''}`;
   const changed = key !== lastKey;
   $('content').innerHTML = g ? GAME_UI[g.id](v) : lobbyHtml();
+  if (g) GAME_UI[g.id].after?.(v);
   $('content').classList.toggle('anim', changed);
   document.querySelectorAll('.board .w').forEach((w, i) => { if (w.classList.contains('r') && wasRevealed.length && !wasRevealed[i]) w.classList.add('flip'); });
   for (const [id, val] of Object.entries(kept)) if ($(id)) $(id).value = val;
@@ -211,4 +253,18 @@ async function liveStats() {
     } catch {}
   }
   setTimeout(liveStats, 8000);
+}
+
+// ---------- تنزيل سمرة كتطبيق ----------
+let installEvt = null;
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; $('installBtn').classList.remove('hidden'); });
+addEventListener('appinstalled', () => { $('installBtn').classList.add('hidden'); toast('نزلت سمرة على جوالك 🎉'); });
+if (isIOS && !standalone()) $('installBtn').classList.remove('hidden');
+async function installApp() {
+  if (installEvt) { installEvt.prompt(); await installEvt.userChoice; installEvt = null; return; }
+  $('modalBody').innerHTML = `<h2>📲 نزّل سمرة على الآيفون</h2><ol><li>اضغط زر المشاركة <b>⬆️</b> تحت في سفاري</li><li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b></li><li>اضغط <b>«إضافة»</b> وتطلع لك أيقونة سمرة 🎉</li></ol>`;
+  $('modal').classList.remove('hidden');
 }

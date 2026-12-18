@@ -17,6 +17,13 @@ const ICONS = {
   fibbage: `<path d="M8 26 C8 18 22 16 32 21 C42 16 56 18 56 26 C56 38 44 42 38 35 C35 31.5 29 31.5 26 35 C20 42 8 38 8 26 z"/>
     <path class="f" d="M16 27 c3 -4 9 -4 11 0 c-3 3 -8 3 -11 0 z M37 27 c2 -4 8 -4 11 0 c-3 3 -8 3 -11 0 z" stroke="none"/>
     <path d="M48 38 L55 58"/>`,
+  // ارسم وخمّن: قلم
+  draw: `<path d="M42 10 L54 22 L24 52 L10 54 L12 40 Z"/><path d="M36 16 L48 28"/><path class="f" d="M12 40 L24 52 L10 54 z" stroke-width="2"/>`,
+  // مين أكثر واحد؟: سهم فوق واحد من الربع
+  who: `<circle cx="14" cy="40" r="6"/><circle cx="50" cy="40" r="6"/><circle class="f" cx="32" cy="37" r="7"/>
+    <path d="M4 58 C6 50 22 50 24 58 M40 58 C42 50 58 50 60 58"/><path d="M32 6 V22 M25 15 L32 22 L39 15"/>`,
+  // لو خيّروك: ميزان
+  wyr: `<path d="M32 8 V54 M20 55 H44 M10 18 H54"/><path d="M10 18 L4 34 H16 Z"/><path class="f" d="M54 18 L48 34 H60 Z"/><circle cx="32" cy="10" r="3"/>`,
 };
 
 function gameIcon(id, cls = '') {

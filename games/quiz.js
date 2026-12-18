@@ -78,8 +78,8 @@ module.exports = {
     'الإجابة الصحيحة ما توصل لأي جوال إلا بعد ما ينتهي الوقت، فمستحيل أحد يعرفها قبل.',
     'بعد 10 أسئلة: الأول يكسب 3 نقاط عامة، الثاني 2، الثالث 1.',
   ],
-  start(room) {
-    const s = { players: [...room.players.keys()], qs: shuffle([...Q]).slice(0, ROUNDS), i: 0, pts: {} };
+  start(room, s = {}) {
+    Object.assign(s, { players: [...room.players.keys()], qs: shuffle([...Q]).slice(0, ROUNDS), i: 0, pts: {} });
     startQuestion(room, s);
     return s;
   },
@@ -102,7 +102,7 @@ module.exports = {
       case 'again':
         if (!isHost) return 'بس صاحب الغرفة';
         clearTimeout(s.timer);
-        Object.assign(s, module.exports.start(room));
+        module.exports.start(room, s); // نفس الكائن عشان المؤقت يشتغل عليه
         return;
       default: return 'أمر غير معروف';
     }

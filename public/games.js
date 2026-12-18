@@ -137,3 +137,110 @@ GAME_UI.fibbage = (v) => {
     <div class="status" style="margin-top:12px">${mine ? `+${mine} لك 🎉` : 'ولا نقطة هالجولة 😅'}</div>
     <div class="card">${rankList(v.pts, v.players)}</div>${hostBtn(v.n < v.total ? 'الجولة اللي بعدها ⬅' : 'النتيجة النهائية 🏁', { type: 'next' })}`;
 };
+
+const allIds = () => state.players.map((p) => p.id);
+const endScreen = (title, v) => `<div class="big-card"><div class="val">${title}</div></div><div class="card">${rankList(v.pts, allIds())}</div>${hostBtn('جولة جديدة 🔄', { type: 'again' })}`;
+const nextBtn = (v, label) => hostBtn(v.n < v.total ? label : 'النتيجة النهائية 🏁', { type: 'next' });
+
+// ===== ارسم وخمّن =====
+const pen = { c: '#1d1b1a', w: 10 };
+let drawCur = null, drawPending = [];
+function setPen(k, val) { pen[k] = val; render(); }
+function paintStroke(ctx, st) {
+  ctx.strokeStyle = st.c; ctx.lineWidth = st.w; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(...st.pts[0]);
+  if (st.pts.length === 1) ctx.lineTo(st.pts[0][0] + .1, st.pts[0][1]);
+  for (const q of st.pts.slice(1)) ctx.lineTo(...q);
+  ctx.stroke();
+}
+function dPos(e) { const r = $('dc').getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * 1000), Math.round((e.clientY - r.top) / r.height * 750)]; }
+function flushStroke(cont) {
+  const st = drawCur; drawPending.push(st);
+  act({ type: 'stroke', pts: st.pts, c: st.c, w: st.w }).finally(() => { drawPending = drawPending.filter((x) => x !== st); });
+  drawCur = cont ? { c: st.c, w: st.w, pts: [st.pts.at(-1)] } : null;
+}
+addEventListener('pointermove', (e) => {
+  if (!drawCur || !$('dc')) return;
+  const p = dPos(e), l = drawCur.pts.at(-1);
+  if (Math.hypot(p[0] - l[0], p[1] - l[1]) < 5) return;
+  drawCur.pts.push(p);
+  paintStroke($('dc').getContext('2d'), { c: drawCur.c, w: drawCur.w, pts: [l, p] });
+  if (drawCur.pts.length >= 140) flushStroke(true);
+});
+addEventListener('pointerup', () => drawCur && $('dc') && flushStroke(false));
+addEventListener('pointercancel', () => drawCur && $('dc') && flushStroke(false));
+
+GAME_UI.draw = (v) => {
+  if (v.phase === 'end') return endScreen('🎨 خلصت الرسمات', v);
+  const me = state.me.id, drawing = v.phase === 'draw' && v.drawer === me;
+  if (!drawing) drawCur = null;
+  const head = `<div class="mute center">رسمة ${v.n} من ${v.total} — الرسّام: <b>${pname(v.drawer)}</b></div>`;
+  const word = v.word ? `<div class="draw-word">${drawing ? '✏️ ارسم: ' : '🎯 الكلمة: '}<b>${esc(v.word)}</b></div>`
+    : `<div class="draw-word">🤔 وش يرسم؟ <span class="mute">(${v.hint} حروف)</span></div>`;
+  const timer = v.phase === 'draw' ? `<div class="timer"><div data-remain="${v.remainMs}" data-total="80000" style="width:${v.remainMs / 800}%"></div></div>` : '';
+  const tools = drawing ? `<div class="draw-tools">${v.colors.map((c) => `<button class="dc-col ${pen.c === c ? 'sel' : ''}" style="background:${c}" onclick="setPen('c','${c}')" aria-label="لون"></button>`).join('')}
+    <span class="sep"></span>${v.sizes.map((w) => `<button class="dc-size ${pen.w === w ? 'sel' : ''}" onclick="setPen('w',${w})" aria-label="سماكة"><i style="width:${w / 1.6 + 4}px;height:${w / 1.6 + 4}px"></i></button>`).join('')}
+    <span class="sep"></span><button class="dc-size" onclick="act({type:'undo'})" aria-label="تراجع">↩️</button><button class="dc-size" onclick="if(confirm('تمسح الرسمة كلها؟'))act({type:'clear'})" aria-label="مسح">🗑️</button></div>` : '';
+  const canvas = `<div class="canvas-wrap"><canvas id="dc" width="1000" height="750" class="${drawing ? 'pen-on' : ''}"></canvas></div>`;
+  const guessing = v.phase === 'draw' && v.inGame && !drawing && !v.got.includes(me);
+  const form = guessing ? `<form class="clue-form" style="margin-top:10px" onsubmit="event.preventDefault();act({type:'guess',text:$('dg').value});$('dg').value=''">
+      <input id="dg" placeholder="اكتب تخمينك…" maxlength="30" autocomplete="off" required><button class="btn gold">خمّن</button></form>`
+    : v.phase === 'draw' && v.got.includes(me) ? '<p class="center">✅ عرفتها! استنى الباقين</p>' : '';
+  const chat = `<div class="card log draw-chat">${v.chat.slice().reverse().map((m) => m.ok ? `<div class="ok">✅ ${pname(m.by)} عرفها!</div>` : `<div><b>${pname(m.by)}:</b> ${esc(m.text)}</div>`).join('') || '<span class="mute">التخمينات تطلع هنا…</span>'}</div>`;
+  if (v.phase === 'reveal') return `${head}${word}${canvas}<div class="status">${v.got.length ? `🎉 ${v.got.map(pname).join('، ')} عرفوها` : '😅 محد عرفها'}</div>
+    <div class="card">${rankList(v.pts, allIds())}</div>${nextBtn(v, 'الرسمة اللي بعدها ⬅')}`;
+  return `${head}${word}${timer}${tools}${canvas}${form}${chat}
+    ${drawing || isHost() ? `<button class="btn small" onclick="act({type:'skip'})">⏭️ تخطي الرسمة</button>` : ''}`;
+};
+GAME_UI.draw.after = (v) => {
+  const cv = $('dc'); if (!cv) return;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 1000, 750);
+  [...v.strokes, ...drawPending, ...(drawCur ? [drawCur] : [])].forEach((st) => paintStroke(ctx, st));
+  if (cv.classList.contains('pen-on')) cv.onpointerdown = (e) => { e.preventDefault(); drawCur = { c: pen.c, w: pen.w, pts: [dPos(e)] }; paintStroke(ctx, drawCur); };
+};
+
+// ===== مين أكثر واحد؟ =====
+GAME_UI.who = (v) => {
+  if (v.phase === 'end') return endScreen('👉 خلصت الأسئلة', v);
+  const head = `<div class="mute center">سؤال ${v.n} من ${v.total}</div>
+    <div class="big-card" style="padding:22px"><div class="lbl">مين أكثر واحد…</div><div style="font-size:24px;font-weight:800">${esc(v.q)}؟</div></div>`;
+  if (v.phase === 'vote') return `${head}${!v.inGame ? notIn : `<div class="choices two">${v.players.map((id) => `<button class="choice ${v.myVote === id ? 'sel' : ''}" onclick="act({type:'vote',target:'${id}'})">${pname(id)}${id === state.me.id ? ' <small>(أنا)</small>' : ''}</button>`).join('')}</div>`}
+    <p class="center mute">صوّت ${v.voted} من ${v.players.length}${v.myVote ? ' — تقدر تغيّر صوتك لين يخلص الكل' : ''}</p>
+    ${isHost() && v.voted ? `<button class="btn small" onclick="act({type:'reveal'})">👀 اكشف النتيجة الحين</button>` : ''}`;
+  const ids = Object.keys(v.count).sort((a, b) => v.count[b] - v.count[a]);
+  const max = v.count[ids[0]] || 1;
+  return `${head}<div class="status">👑 ${v.top.map(pname).join(' و ') || '—'}</div>
+    <div class="card">${ids.map((id) => `<div class="bar-row ${v.top.includes(id) ? 'top' : ''}"><div class="bar-h"><span>${pname(id)}</span><b>${v.count[id]}</b></div>
+      <div class="bar"><i style="width:${v.count[id] / max * 100}%"></i></div><small class="mute">${Object.keys(v.votes).filter((k) => v.votes[k] === id).map(pname).join('، ')}</small></div>`).join('')}</div>
+    <div class="status" style="font-size:18px">${v.gained[state.me.id] ? '🎉 صوّتت مع الأغلبية +1' : v.votes[state.me.id] ? '😅 كنت برّا الأغلبية' : ''}</div>
+    <div class="card">${rankList(v.pts, allIds())}</div>${nextBtn(v, 'السؤال اللي بعده ⬅')}`;
+};
+
+// ===== لو خيّروك =====
+let wyrSel = { n: 0 };
+function wyrPick(k, i, n) {
+  if (wyrSel.n !== n) wyrSel = { n };
+  wyrSel[k] = i;
+  if (wyrSel.me !== undefined && wyrSel.guess !== undefined) act({ type: 'pick', me: wyrSel.me, guess: wyrSel.guess });
+  render();
+}
+GAME_UI.wyr = (v) => {
+  if (v.phase === 'end') return endScreen('⚖️ خلصت الأسئلة', v);
+  if (wyrSel.n !== v.n) wyrSel = { n: v.n };
+  const opts = v.q;
+  const head = `<div class="mute center">سؤال ${v.n} من ${v.total}</div><div class="status">⚖️ لو خيّروك…</div>`;
+  if (v.phase === 'pick') {
+    if (!v.inGame) return head + notIn;
+    const sel = v.mine || wyrSel;
+    const row = (k, title) => `<h3 class="center wyr-h">${title}</h3><div class="choices two">${opts.map((o, i) => `<button class="choice c${i} ${sel[k] === i ? 'sel' : ''}" ${v.mine ? 'disabled' : ''} onclick="wyrPick('${k}',${i},${v.n})">${esc(o)}</button>`).join('')}</div>`;
+    return `${head}${row('me', '👤 وش تختار أنت؟')}${row('guess', '👥 وش تتوقع يختار أغلب الربع؟')}
+      <p class="center mute">${v.mine ? '✅ جاوبت! ' : ''}جاوب ${v.answered} من ${v.count}</p>
+      ${isHost() && v.answered ? `<button class="btn small" onclick="act({type:'reveal'})">👀 اكشف الحين</button>` : ''}`;
+  }
+  const tot = v.n2[0] + v.n2[1] || 1;
+  return `${head}<div class="wyr-res">${opts.map((o, i) => `<div class="wyr-opt ${v.major === i ? 'win' : ''}"><b>${esc(o)}</b><div class="pct">${Math.round(v.n2[i] / tot * 100)}%</div>
+      <small>${Object.keys(v.who).filter((k) => v.who[k] === i).map(pname).join('، ') || '—'}</small></div>`).join('')}</div>
+    <div class="status" style="font-size:18px">${v.major === null ? '🤝 تعادل! محد ياخذ نقطة' : v.gained[state.me.id] ? '🎉 توقعك صح +1' : v.mine ? '😅 توقعك خطأ' : ''}</div>
+    <div class="card">${rankList(v.pts, allIds())}</div>${nextBtn(v, 'السؤال اللي بعده ⬅')}`;
+};

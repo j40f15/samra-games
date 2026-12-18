@@ -9,7 +9,7 @@ const QRCode = require('qrcode');
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, 'public');
 const GAMES = Object.fromEntries(
-  ['codenames', 'spy', 'mafia', 'quiz', 'fibbage'].map((id) => [id, require(`./games/${id}`)]),
+  ['codenames', 'spy', 'mafia', 'quiz', 'fibbage', 'draw', 'who', 'wyr'].map((id) => [id, require(`./games/${id}`)]),
 );
 const rooms = new Map();
 
@@ -29,7 +29,7 @@ function lanUrl() {
 
 // ---------- الغرف ----------
 function createRoom(code = roomCode()) {
-  const room = { code, ver: 0, waiters: new Map(), pollAt: new Map(), hostId: null, players: new Map(), tokens: new Map(), clients: new Map(), game: null, touched: Date.now() };
+  const room = { code, ver: 0, waiters: new Map(), pollAt: new Map(), hostId: null, players: new Map(), tokens: new Map(), clients: new Map(), game: null, touched: Date.now(), locked: false, lastGame: null, reacts: [], reactN: 0 };
   room.update = () => broadcast(room);
   room.addScore = (id, n) => { const p = room.players.get(id); if (p) p.score += n; };
   rooms.set(room.code, room);
@@ -76,6 +76,9 @@ function viewFor(room, id) {
     me: { id: me.id, name: me.name, isHost: room.hostId === me.id },
     players: [...room.players.values()].map((p) => ({ id: p.id, name: p.name, score: p.score, online: isOn(room, p.id) })),
     v: room.ver,
+    locked: room.locked,
+    lastGame: room.lastGame,
+    reacts: room.reacts.filter((r) => Date.now() - r.t < 4000).map(({ n, by, e }) => ({ n, by, e })),
     game: G ? { id: room.game.id, view: G.view(room, room.game.s, me) } : null,
   };
 }
@@ -103,6 +106,7 @@ function answerPoll(room, id) {
   else json(w.res, 404, { error: 'انتهت الجلسة' });
 }
 
+const REACTS = ['😂', '🔥', '👏', '😱', '🤔', '❤️'];
 function coreAction(room, p, a) {
   const isHost = room.hostId === p.id;
   switch (a.type) {
@@ -114,6 +118,32 @@ function coreAction(room, p, a) {
       if (room.players.size > G.max) return `هذي اللعبة لحد ${G.max} لاعب`;
       if (room.game) GAMES[room.game.id].stop?.(room.game.s);
       room.game = { id: a.game, s: G.start(room) };
+      room.lastGame = a.game;
+      return;
+    }
+    case 'restart': { // نفس اللعبة من جديد
+      if (!isHost) return 'بس صاحب الغرفة';
+      const id = room.game?.id || room.lastGame;
+      if (!id) return 'ما فيه لعبة سابقة';
+      return coreAction(room, p, { type: 'start', game: id });
+    }
+    case 'lock':
+      if (!isHost) return 'بس صاحب الغرفة يقفل الغرفة';
+      room.locked = !!a.on; return;
+    case 'resetScores':
+      if (!isHost) return 'بس صاحب الغرفة';
+      for (const x of room.players.values()) x.score = 0;
+      return;
+    case 'giveHost':
+      if (!isHost) return 'بس صاحب الغرفة';
+      if (!room.players.has(a.target)) return 'اللاعب مو موجود';
+      room.hostId = a.target; return;
+    case 'react': {
+      if (!REACTS.includes(a.e)) return 'تفاعل غير معروف';
+      if (Date.now() - (p.reactAt || 0) < 600) return 'شوي شوي 😅';
+      p.reactAt = Date.now();
+      room.reacts.push({ n: ++room.reactN, by: p.id, e: a.e, t: Date.now() });
+      if (room.reacts.length > 12) room.reacts.shift();
       return;
     }
     case 'end': {
@@ -140,7 +170,7 @@ function readBody(req) {
 }
 const json = (res, code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(obj)); };
 const cleanName = (n) => String(n || '').replace(/\s+/g, ' ').trim().slice(0, 16);
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/manifest+json' };
 
 function auth(q) {
   const room = rooms.get(String(q.code || '').toUpperCase());
@@ -187,6 +217,7 @@ const server = http.createServer(async (req, res) => {
       if (!room) return json(res, 404, { error: 'الغرفة غير موجودة' });
       const n = cleanName(name);
       if (!n) return json(res, 400, { error: 'اكتب اسمك' });
+      if (room.locked) return json(res, 403, { error: 'الغرفة مقفلة 🔒 — اطلب من صاحبها يفتحها' });
       if (room.players.size >= 20) return json(res, 400, { error: 'الغرفة ممتلئة' });
       if ([...room.players.values()].some((x) => x.name === n)) return json(res, 400, { error: 'الاسم مأخوذ، اختر اسم ثاني' });
       const p = addPlayer(room, n);
@@ -261,6 +292,9 @@ setInterval(() => {
     rooms.delete(c);
   }
 }, 10 * 60e3);
+
+// Render المجاني ينام بعد ربع ساعة بدون زوار، فنزور نفسنا كل 10 دقايق عشان يفتح على طول
+if (process.env.RENDER_EXTERNAL_URL) setInterval(() => fetch(process.env.RENDER_EXTERNAL_URL + '/api/stats').catch(() => {}), 10 * 60e3);
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`🎮 سمرة شغالة: http://localhost:${PORT}`);

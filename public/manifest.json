@@ -1,0 +1,12 @@
+{
+  "name": "سمرة — ألعاب الربع",
+  "short_name": "سمرة",
+  "description": "ألعاب جماعية للربع، كل واحد بجواله",
+  "lang": "ar", "dir": "rtl",
+  "start_url": "/", "scope": "/", "display": "standalone",
+  "background_color": "#efe3cc", "theme_color": "#7a2a1e",
+  "icons": [
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
