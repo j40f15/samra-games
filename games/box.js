@@ -130,3 +130,4 @@ module.exports = {
   },
   stop(s) { clearTimeout(s.timer); clearInterval(s.clue); },
 };
+module.exports.THINGS = THINGS;

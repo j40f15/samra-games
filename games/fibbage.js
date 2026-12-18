@@ -130,3 +130,4 @@ module.exports = {
   },
   onLeave(room, s) { advance(room, s); },
 };
+module.exports.Q = Q;

@@ -12,6 +12,7 @@ const GAMES = Object.fromEntries(
   ['codenames', 'spy', 'mafia', 'quiz', 'fibbage', 'mission', 'court', 'witness', 'stocks', 'mind', 'box'].map((id) => [id, require(`./games/${id}`)]),
 );
 const rooms = new Map();
+const BOTS = require('./games/bots');
 
 const rand = (n) => crypto.randomBytes(n).toString('hex');
 function roomCode() {
@@ -29,19 +30,19 @@ function lanUrl() {
 
 // ---------- الغرف ----------
 function createRoom(code = roomCode()) {
-  const room = { code, ver: 0, waiters: new Map(), pollAt: new Map(), hostId: null, players: new Map(), tokens: new Map(), clients: new Map(), game: null, touched: Date.now(), locked: false, lastGame: null, reacts: [], reactN: 0 };
+  const room = { code, ver: 0, waiters: new Map(), pollAt: new Map(), hostId: null, players: new Map(), tokens: new Map(), clients: new Map(), game: null, touched: Date.now(), locked: false, lastGame: null, reacts: [], reactN: 0, chat: [], chatN: 0 };
   room.update = () => broadcast(room);
   room.addScore = (id, n) => { const p = room.players.get(id); if (p) p.score += n; };
   rooms.set(room.code, room);
   return room;
 }
 
-function addPlayer(room, name) {
+function addPlayer(room, name, bot = false) {
   // id عام (يشوفه الكل) و token سري (بس عند صاحبه) — ما أحد يقدر يلعب باسم غيره
-  const p = { id: rand(4), token: rand(16), name, score: 0, offAt: Date.now() };
+  const p = { id: rand(4), token: rand(16), name, score: 0, offAt: Date.now(), bot };
   room.players.set(p.id, p);
   room.tokens.set(p.token, p.id);
-  if (!room.hostId) room.hostId = p.id;
+  if (!room.hostId && !bot) room.hostId = p.id;
   return p;
 }
 
@@ -54,17 +55,22 @@ function removePlayer(room, id) {
   room.clients.delete(id);
   answerPoll(room, id);
   room.pollAt.delete(id);
-  if (room.hostId === id) room.hostId = [...room.players.keys()].find((k) => isOn(room, k)) || room.players.keys().next().value || null;
+  if (room.hostId === id) room.hostId = pickHost(room);
   if (room.game) GAMES[room.game.id].onLeave?.(room, room.game.s, id);
 }
 
 // اللي سكّر الصفحة أكثر من دقيقة ينشال، عشان ما يحجز اسمه ومكانه
 function pruneGone(room) {
   for (const p of [...room.players.values()]) if (!isOn(room, p.id) && Date.now() - p.offAt > 60e3) removePlayer(room, p.id);
-  if (room.hostId && !isOn(room, room.hostId)) {
-    const online = [...room.players.keys()].find((k) => isOn(room, k));
-    if (online) room.hostId = online;
+  if (!room.hostId || !isOn(room, room.hostId) || room.players.get(room.hostId)?.bot) {
+    const h = pickHost(room);
+    if (h) room.hostId = h;
   }
+}
+// صاحب الغرفة الجديد: إنسان متصل، وإلا أي إنسان، وإلا بوت (يمشّي اللعبة بس)
+function pickHost(room) {
+  const all = [...room.players.values()];
+  return (all.find((p) => !p.bot && isOn(room, p.id)) || all.find((p) => !p.bot) || all[0])?.id || null;
 }
 
 function viewFor(room, id) {
@@ -74,7 +80,10 @@ function viewFor(room, id) {
     code: room.code,
     hostId: room.hostId,
     me: { id: me.id, name: me.name, isHost: room.hostId === me.id },
-    players: [...room.players.values()].map((p) => ({ id: p.id, name: p.name, score: p.score, online: isOn(room, p.id) })),
+    players: [...room.players.values()].map((p) => ({ id: p.id, name: p.name, score: p.score, online: isOn(room, p.id), bot: p.bot || undefined })),
+    chat: room.chat.slice(-30).map(({ n, by, text }) => ({ n, by, text })),
+    quick: room.pub && !room.game ? { startsAt: room.quickAt } : undefined,
+    brain: BOTS.brainOn(),
     v: room.ver,
     locked: room.locked,
     lastGame: room.lastGame,
@@ -84,7 +93,7 @@ function viewFor(room, id) {
 }
 
 // متصل = عنده بث مفتوح، أو سأل السيرفر (polling) خلال آخر 35 ثانية
-const isOn = (room, id) => room.clients.has(id) || room.waiters.has(id) || Date.now() - (room.pollAt.get(id) || 0) < 35e3;
+const isOn = (room, id) => !!room.players.get(id)?.bot || room.clients.has(id) || room.waiters.has(id) || Date.now() - (room.pollAt.get(id) || 0) < 35e3;
 
 function broadcast(room) {
   room.ver++;
@@ -146,6 +155,32 @@ function coreAction(room, p, a) {
       if (room.reacts.length > 12) room.reacts.shift();
       return;
     }
+    case 'addBot': {
+      if (!isHost) return 'بس صاحب الغرفة يضيف بوتات';
+      if ([...room.players.values()].filter((x) => x.bot).length >= 8) return 'كفاية بوتات 😅 (٨ بالكثير)';
+      if (room.players.size >= 20) return 'الغرفة ممتلئة';
+      const used = new Set([...room.players.values()].map((x) => x.name));
+      const name = BOTS.NAMES.find((n) => !used.has(n));
+      if (!name) return 'خلصت الأسماء';
+      addPlayer(room, name, true);
+      return;
+    }
+    case 'removeBot': {
+      if (!isHost) return 'بس صاحب الغرفة';
+      const b = room.players.get(a.target) || [...room.players.values()].reverse().find((x) => x.bot);
+      if (!b?.bot) return 'ما فيه بوت';
+      removePlayer(room, b.id);
+      return;
+    }
+    case 'chat': {
+      const text = String(a.text || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 120);
+      if (!text) return 'اكتب شي';
+      if (Date.now() - (p.chatAt || 0) < 1200) return 'شوي شوي 😅';
+      p.chatAt = Date.now();
+      room.chat.push({ n: ++room.chatN, by: p.id, text, t: Date.now() });
+      if (room.chat.length > 40) room.chat.shift();
+      return;
+    }
     case 'end': {
       if (!isHost) return 'بس صاحب الغرفة يقدر ينهي اللعبة';
       if (room.game) GAMES[room.game.id].stop?.(room.game.s);
@@ -165,11 +200,33 @@ function readBody(req) {
   return new Promise((resolve, reject) => {
     let d = '';
     req.on('data', (c) => { d += c; if (d.length > 10000) { reject(new Error('big')); req.destroy(); } });
-    req.on('end', () => { try { resolve(JSON.parse(d || '{}')); } catch (e) { reject(e); } });
+    req.on('end', () => { try { const o = JSON.parse(d || '{}'); if (!o || typeof o !== 'object' || Array.isArray(o)) throw new Error('bad'); resolve(o); } catch (e) { reject(e); } });
   });
 }
-const json = (res, code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(obj)); };
-const cleanName = (n) => String(n || '').replace(/\s+/g, ' ').trim().slice(0, 16);
+const json = (res, code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)); };
+const cleanName = (n) => String(n || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069<>`"'&\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16);
+
+// ---------- الحماية ----------
+const SECURITY = {
+  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
+  'Cross-Origin-Opener-Policy': 'same-origin',
+};
+if (process.env.RENDER_EXTERNAL_URL) SECURITY['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains';
+const clientIp = (req) => String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+// حد للطلبات لكل جهاز: يمنع الإغراق والتخمين
+const buckets = new Map();
+function limited(ip, kind, max, perMs) {
+  const k = kind + '|' + ip, now = Date.now();
+  let b = buckets.get(k);
+  if (!b || now - b.t > perMs) { b = { t: now, n: 0 }; buckets.set(k, b); }
+  return ++b.n > max;
+}
+setInterval(() => { const now = Date.now(); for (const [k, b] of buckets) if (now - b.t > 600e3) buckets.delete(k); }, 300e3);
+const streams = new Map(); // اتصالات البث المفتوحة لكل جهاز
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/manifest+json' };
 
 function auth(q) {
@@ -179,6 +236,9 @@ function auth(q) {
 }
 
 const server = http.createServer(async (req, res) => {
+  for (const [k, v] of Object.entries(SECURITY)) res.setHeader(k, v);
+  const ip = clientIp(req);
+  if (limited(ip, 'all', 900, 60e3)) return json(res, 429, { error: 'طلبات كثيرة، استنى شوي' });
   const url = new URL(req.url, 'http://x');
   const q = Object.fromEntries(url.searchParams);
   try {
@@ -188,7 +248,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/stats') {
       let online = 0, playing = 0; const faces = [];
       for (const room of rooms.values()) {
-        for (const p of room.players.values()) if (isOn(room, p.id)) { online++;  }
+        for (const p of room.players.values()) if (!p.bot && isOn(room, p.id)) { online++;  }
         if (room.game) playing++;
       }
       return json(res, 200, { online, playing, faces });
@@ -202,13 +262,26 @@ const server = http.createServer(async (req, res) => {
       return res.end(svg);
     }
     if (req.method === 'POST' && url.pathname === '/api/create') {
+      if (limited(ip, 'create', 20, 600e3) || rooms.size > 3000) return json(res, 429, { error: 'سوّيت غرف كثيرة، استنى شوي' });
       const { name } = await readBody(req);
       if (!cleanName(name)) return json(res, 400, { error: 'اكتب اسمك' });
       const room = createRoom();
       const p = addPlayer(room, cleanName(name));
       return json(res, 200, { code: room.code, token: p.token });
     }
+    // بحث سريع: يدخلك مع ناس يدورون لعبة الحين، وإذا ما فيه أحد يسوي لك غرفة وتكمّلها البوتات
+    if (req.method === 'POST' && url.pathname === '/api/quick') {
+      if (limited(ip, 'join', 30, 60e3)) return json(res, 429, { error: 'محاولات كثيرة، استنى دقيقة' });
+      const n = cleanName((await readBody(req)).name);
+      if (!n) return json(res, 400, { error: 'اكتب اسمك' });
+      let room = [...rooms.values()].find((r) => r.pub && !r.game && !r.locked && Date.now() < r.quickAt - 3e3 && r.players.size < 8 && ![...r.players.values()].some((x) => x.name === n));
+      if (!room) { if (rooms.size > 3000) return json(res, 429, { error: 'الضغط عالي، جرّب بعد شوي' }); room = createRoom(); room.pub = true; room.quickAt = Date.now() + QUICK_WAIT; }
+      const p = addPlayer(room, n);
+      broadcast(room);
+      return json(res, 200, { code: room.code, token: p.token });
+    }
     if (req.method === 'POST' && url.pathname === '/api/join') {
+      if (limited(ip, 'join', 30, 60e3)) return json(res, 429, { error: 'محاولات كثيرة، استنى دقيقة' });
       const { name, code } = await readBody(req);
       const wanted = String(code || '').toUpperCase().trim();
       if (!wanted) return json(res, 400, { error: 'اكتب كود الغرفة' });
@@ -241,6 +314,9 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/events') {
       const { room, p } = auth(q);
       if (!p) return json(res, 404, { error: 'انتهت الجلسة' });
+      if ((streams.get(ip) || 0) >= 40) return json(res, 429, { error: 'اتصالات كثيرة' });
+      streams.set(ip, (streams.get(ip) || 0) + 1);
+      req.on('close', () => { const n = (streams.get(ip) || 1) - 1; n > 0 ? streams.set(ip, n) : streams.delete(ip); });
       // no-transform + X-Accel-Buffering: عشان Cloudflare ما يحبس الرسايل
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
       res.write(`: ${' '.repeat(2048)}\n\n`);
@@ -257,7 +333,9 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     if (req.method === 'POST' && url.pathname === '/api/action') {
+      if (limited(ip, 'act', 150, 10e3)) return json(res, 429, { error: 'شوي شوي 😅' });
       const a = await readBody(req);
+      if (typeof a.type !== 'string' || (a.a !== undefined && (typeof a.a !== 'object' || a.a === null))) return json(res, 400, { error: 'طلب غير صالح' });
       const { room, p } = auth(a);
       if (!p) return json(res, 404, { error: 'انتهت الجلسة' });
       room.touched = Date.now();
@@ -276,7 +354,8 @@ const server = http.createServer(async (req, res) => {
       const rel = url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname).replace(/^\/+/, '');
       const file = path.join(PUBLIC, rel);
       if (!file.startsWith(PUBLIC + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return json(res, 404, { error: 'not found' });
-      res.writeHead(200, { 'Content-Type': (MIME[path.extname(file)] || 'application/octet-stream') + '; charset=utf-8' });
+      const ext = path.extname(file);
+      res.writeHead(200, { 'Content-Type': (MIME[ext] || 'application/octet-stream') + '; charset=utf-8', 'Cache-Control': ext === '.png' ? 'public, max-age=86400' : 'no-cache' });
       return fs.createReadStream(file).pipe(res);
     }
     json(res, 404, { error: 'not found' });
@@ -285,6 +364,30 @@ const server = http.createServer(async (req, res) => {
     json(res, 400, { error: 'طلب غير صالح' });
   }
 });
+
+// نبض البوتات + البحث السريع
+const QUICK_WAIT = 25e3;
+const QUICK_GAMES = ['spy', 'mafia', 'quiz', 'fibbage', 'witness', 'stocks', 'mind', 'box', 'codenames', 'court'];
+setInterval(() => {
+  for (const [c, room] of rooms) {
+    const before = room.players.size;
+    if (before > [...room.players.values()].filter((p) => !p.bot).length) pruneGone(room);
+    const humans = [...room.players.values()].filter((p) => !p.bot);
+    if (!humans.length) { if (room.game) GAMES[room.game.id].stop?.(room.game.s); rooms.delete(c); continue; }
+    if (room.players.size !== before) broadcast(room);
+    if (!humans.some((p) => isOn(room, p.id))) continue; // ما أحد يشوف؟ البوتات ترتاح
+    if (room.pub && !room.game && room.quickAt && Date.now() >= room.quickAt) {
+      room.quickAt = 0;
+      while (room.players.size < 5) coreAction(room, { id: room.hostId }, { type: 'addBot' });
+      const ok = QUICK_GAMES.filter((g) => room.players.size >= GAMES[g].min && room.players.size <= GAMES[g].max);
+      coreAction(room, { id: room.hostId }, { type: 'start', game: ok[Math.floor(Math.random() * ok.length)] });
+      broadcast(room);
+    }
+    if (room.players.size > humans.length) {
+      try { BOTS.tick(room, { GAMES, coreAction }); } catch (e) { console.error('bots', e); }
+    }
+  }
+}, 1000);
 
 setInterval(() => {
   for (const [c, r] of rooms) if (r.clients.size === 0 && Date.now() - r.touched > 2 * 3600e3) {

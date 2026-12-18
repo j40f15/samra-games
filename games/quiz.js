@@ -121,3 +121,4 @@ module.exports = {
   onLeave(room, s) { if (s.phase === 'q' && present(room, s.players).every((id) => s.answers[id])) reveal(room, s); },
   stop(s) { clearTimeout(s.timer); },
 };
+module.exports.Q = Q;

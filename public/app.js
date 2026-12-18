@@ -34,10 +34,11 @@ async function enter(url, extra) {
   catch (e) { toast(e.message); }
 }
 const createRoom = () => enter('/api/create', {});
+const quickMatch = () => enter('/api/quick', {});
 const joinRoom = () => { const code = $('joinCode').value.trim().toUpperCase(); return code ? enter('/api/join', { code }) : createRoom(); };
 
 let pollGen = 0;
-const onState = (s) => { state = s; recvAt = Date.now(); render(); showReacts(s.reacts || []); };
+const onState = (s) => { state = s; recvAt = Date.now(); render(); showReacts(s.reacts || []); renderChat(); };
 
 function connect() {
   if (es) es.close();
@@ -69,7 +70,7 @@ async function poll(qs, gen) {
 }
 
 function toLobby(msg) {
-  localStorage.removeItem('saha'); session = null; state = null; pollGen++; seenReact = -1; $('reactBar').classList.add('hidden');
+  localStorage.removeItem('saha'); session = null; state = null; pollGen++; seenReact = -1; seenChat = -1; $('reactBar').classList.add('hidden'); $('chat').classList.add('hidden');
   if (es) { es.close(); es = null; }
   $('room').classList.add('hidden'); $('home').classList.remove('hidden');
   history.replaceState(null, '', location.pathname); showCreate();
@@ -103,7 +104,7 @@ const rankList = (pts, ids) => `<ol class="rank">${[...ids].sort((a, b) => (pts[
 function lobbyHtml() {
   const me = state.me;
   return `
-  <div class="card"><div class="join-box">
+  ${quickHtml()}<div class="card"><div class="join-box">
     <img src="/api/qr?text=${encodeURIComponent(joinLink())}" alt="QR">
     <div><div class="mute">امسحوا الباركود بكاميرا الجوال، أو ادخلوا بالكود:</div>
       <div class="big-code">${state.code}</div>
@@ -111,23 +112,62 @@ function lobbyHtml() {
   </div></div>
   <div class="card"><h3>👥 اللاعبين (${state.players.length})</h3><div class="players">
     ${state.players.map((p) => `<span class="pl ${p.online ? '' : 'off'} ${p.id === me.id ? 'me' : ''}">
-      <span class="av" style="background:${avColor(p.name)}">${esc([...p.name][0])}</span>${p.id === state.hostId ? '👑' : ''} ${esc(p.name)} <span class="pts">${p.score}</span>
+      <span class="av" style="background:${avColor(p.name)}">${esc([...p.name][0])}</span>${p.id === state.hostId ? '👑' : ''} ${esc(p.name)}${p.bot ? ' <span class="bot-tag" title="بوت">🤖</span>' : ''} <span class="pts">${p.score}</span>
       ${me.isHost && p.id !== me.id ? `<span class="x" title="خلّه صاحب الغرفة" onclick="giveHost('${p.id}')">👑</span><span class="x" title="طرد" onclick="kick('${p.id}')">✕</span>` : ''}</span>`).join('')}
   </div></div>
   ${podiumHtml()}
   ${me.isHost ? `<div class="card host-tools"><h3>⚙️ تحكم صاحب الغرفة</h3><div class="row">
     <button class="btn small ${state.locked ? 'gold' : ''}" onclick="send({type:'lock',on:${!state.locked}})">${state.locked ? '🔒 الغرفة مقفلة — افتحها' : '🔓 اقفل الغرفة على اللي فيها'}</button>
     <button class="btn small" onclick="if(confirm('تصفّر نقاط الكل وتبدون سهرة جديدة؟'))send({type:'resetScores'})">🌙 سهرة جديدة (تصفير النقاط)</button>
+  </div><div class="row bots-row">
+    <button class="btn small gold" onclick="send({type:'addBot'})">🤖 ضيف بوت</button>
+    ${state.players.some((p) => p.bot) ? `<button class="btn small" onclick="send({type:'removeBot'})">➖ شيل بوت</button>` : ''}
+    <small class="mute">${state.brain ? '🧠 البوتات تفكر بالذكاء الاصطناعي' : 'البوتات يلعبون ويسولفون مثلكم'}</small>
   </div></div>` : state.locked ? '<p class="mute center">🔒 صاحب الغرفة قفلها — ما أحد جديد يقدر يدخل</p>' : ''}
   <div class="card"><h3>🎮 اختاروا لعبة</h3>
     ${me.isHost ? '' : '<p class="mute">صاحب الغرفة 👑 هو اللي يبدأ اللعبة. تقدر تقرأ القوانين الحين.</p>'}
-    <div class="games">${GAMES.map((g) => `<div class="game g-${g.id}">
-      <span class="emoji">${gameIcon(g.id)}</span><b>${esc(g.name)}</b><small>${esc(g.desc)}<br>👥 ${g.min}–${g.max}</small>
-      <div class="row"><button class="btn small" onclick="openRules('${g.id}')">📜 قانون اللعبة</button>
-      ${me.isHost ? `<button class="btn small gold" onclick="send({type:'start',game:'${g.id}'})" ${state.players.length < g.min ? 'disabled' : ''}>ابدأ ▶</button>` : ''}</div>
-    </div>`).join('')}</div>
+    <div class="games">${GAMES.map((g) => { const need = g.min - state.players.length; return `<div class="game g-${g.id}">
+      <span class="emoji">${gameIcon(g.id)}</span>
+      <div class="info"><b>${esc(g.name)}</b><small>${esc(g.desc)}</small><span class="meta">${g.min}–${g.max} لاعبين</span></div>
+      <div class="acts"><button class="btn small ghost" onclick="openRules('${g.id}')">القانون</button>
+      ${me.isHost ? (need > 0 ? `<button class="btn small need" onclick="send({type:'addBot'})" title="ضيف بوت">ناقص ${need} · 🤖</button>` : `<button class="btn small go" onclick="send({type:'start',game:'${g.id}'})">ابدأ</button>`) : ''}</div>
+    </div>`; }).join('')}</div>
   </div>`;
 }
+// ---------- البحث السريع ----------
+function quickHtml() {
+  if (!state.quick) return '';
+  const left = Math.max(0, Math.ceil((state.quick.startsAt - Date.now()) / 1000));
+  const humans = state.players.filter((p) => !p.bot).length;
+  return `<div class="card quick-card"><div class="radar big"></div><div><h3>جاري البحث عن لاعبين…</h3>
+    <p class="mute">لقينا <b>${humans}</b> لاعب. تبدأ اللعبة بعد <b data-quick="${state.quick.startsAt}">${left}</b> ثانية، واللي ناقص تكمّله البوتات 🤖</p></div></div>`;
+}
+setInterval(() => { const el = document.querySelector('[data-quick]'); if (el) el.textContent = Math.max(0, Math.ceil((+el.dataset.quick - Date.now()) / 1000)); }, 500);
+
+// ---------- الشات ----------
+let seenChat = -1, chatOpen = false;
+function renderChat() {
+  $('chat').classList.remove('hidden');
+  const list = state.chat || [];
+  const max = list.reduce((m, c) => Math.max(m, c.n), 0);
+  const box = $('chatList'), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+  box.innerHTML = list.length ? list.map((c) => {
+    const p = state.players.find((x) => x.id === c.by);
+    return `<div class="msg ${c.by === state.me.id ? 'mine' : ''}"><span class="av" style="background:${avColor(p?.name || '?')}">${esc([...(p?.name || '?')][0])}</span><div><b>${pname(c.by)}</b><p>${esc(c.text)}</p></div></div>`;
+  }).join('') : '<p class="mute center">ما أحد تكلم للحين… ابدأ السالفة 😄</p>';
+  if (atEnd || seenChat < 0) box.scrollTop = box.scrollHeight;
+  if (seenChat < 0) seenChat = max;
+  const unread = list.filter((c) => c.n > seenChat && c.by !== state.me.id).length;
+  if (chatOpen) seenChat = max;
+  else if (unread) { $('chatBadge').textContent = unread; $('chatBadge').classList.remove('hidden'); }
+  else $('chatBadge').classList.add('hidden');
+}
+function toggleChat(on = !chatOpen) {
+  chatOpen = on; $('chat').classList.toggle('open', on);
+  if (on) { seenChat = (state?.chat || []).reduce((m, c) => Math.max(m, c.n), 0); $('chatBadge').classList.add('hidden'); $('chatList').scrollTop = 1e9; setTimeout(() => $('chatIn').focus(), 50); }
+}
+async function sendChat() { const i = $('chatIn'), t = i.value.trim(); if (!t) return; i.value = ''; await send({ type: 'chat', text: t }); }
+
 function kick(id) { if (confirm('تطرد هذا اللاعب؟')) send({ type: 'kick', target: id }); }
 function giveHost(id) { if (confirm(`تخلي ${pname(id)} صاحب الغرفة؟`)) send({ type: 'giveHost', target: id }); }
 

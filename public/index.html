@@ -52,6 +52,7 @@
     <p class="mute center" style="margin:0 0 16px" id="joinHint">اكتب اسمك، تنفتح لك غرفة خاصة وتعزم ربعك</p>
     <input id="name" maxlength="16" placeholder="اسمك الكريم" autocomplete="off" enterkeyhint="go">
     <button class="btn gold big" type="submit" id="mainBtn">افتح مجلسك</button>
+    <button class="btn quick-btn big" type="button" onclick="quickMatch()"><span class="radar"></span>بحث سريع — العب مع أي أحد الحين</button>
     <details class="more">
       <summary>عندك كود غرفة ربعك؟</summary>
       <input id="joinCode" maxlength="4" placeholder="كود الغرفة (اختياري)" class="code-input" autocomplete="off">
@@ -84,6 +85,14 @@
   <div class="sheet"><div id="modalBody"></div><button class="btn gold big" onclick="closeModal()">فهمت 👍</button></div>
 </div>
 <div id="toast" class="toast hidden"></div>
+<div id="chat" class="chat hidden">
+  <div class="chat-panel">
+    <div class="chat-head"><b>💬 سوالف الغرفة</b><button class="btn small" onclick="toggleChat(false)" aria-label="إغلاق">✕</button></div>
+    <div class="chat-list" id="chatList"></div>
+    <form class="chat-form" onsubmit="event.preventDefault(); sendChat()"><input id="chatIn" maxlength="120" placeholder="اكتب…" autocomplete="off" enterkeyhint="send"><button class="btn gold small" type="submit">إرسال</button></form>
+  </div>
+  <button class="chat-toggle" onclick="toggleChat()" aria-label="الشات">💬<i id="chatBadge" class="hidden"></i></button>
+</div>
 <div id="reactBar" class="react-bar hidden">
   <div class="rb-list"><button onclick="react('😂')">😂</button><button onclick="react('🔥')">🔥</button><button onclick="react('👏')">👏</button><button onclick="react('😱')">😱</button><button onclick="react('🤔')">🤔</button><button onclick="react('❤️')">❤️</button></div>
   <button class="rb-toggle" onclick="this.parentNode.classList.toggle('open')" aria-label="تفاعل">😀</button>
