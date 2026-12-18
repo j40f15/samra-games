@@ -1,0 +1,21 @@
+{
+    "name":  "saha-games",
+    "version":  "1.0.0",
+    "description":  "ساحة الألعاب — ألعاب جماعية من الجوال",
+    "main":  "server.js",
+    "scripts":  {
+                    "start":  "node server.js"
+                },
+    "keywords":  [
+
+                 ],
+    "author":  "",
+    "license":  "ISC",
+    "type":  "commonjs",
+    "dependencies":  {
+                         "qrcode":  "^1.5.4"
+                     },
+    "engines":  {
+                    "node":  "\u003e=20"
+                }
+}

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#0d0b1f">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎲</text></svg>">
+<title>ساحة الألعاب — ألعاب جماعية</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<section id="home" class="screen">
+  <div class="hero">
+    <div class="logo">🎲</div>
+    <h1>ساحة الألعاب</h1>
+    <p>ألعاب جماعية — كل واحد بجواله</p>
+  </div>
+  <form class="box" onsubmit="event.preventDefault(); joinRoom()">
+    <h2 class="center" style="margin:0 0 4px">👋 هلا والله!</h2>
+    <p class="mute center" style="margin:0 0 14px" id="joinHint">اكتب اسمك وادخل العب مع الموجودين</p>
+    <input id="name" maxlength="16" placeholder="✍️ ضيف اسمك هنا" autocomplete="off" enterkeyhint="go">
+    <button class="btn gold big" type="submit">ادخل والعب 🎮</button>
+    <details class="more">
+      <summary>غرفة خاصة أو عندك كود؟</summary>
+      <input id="joinCode" maxlength="4" placeholder="كود الغرفة (اختياري)" class="code-input" autocomplete="off">
+      <button class="btn big" type="button" onclick="createRoom()">🔒 سوّ غرفة خاصة لك ولربعك</button>
+    </details>
+  </form>
+  <div class="games-preview" id="gamesPreview"></div>
+</section>
+
+<section id="room" class="screen hidden">
+  <header class="topbar">
+    <button class="btn small" onclick="leave()">خروج</button>
+    <div class="title" id="roomTitle"></div>
+    <button class="btn small" id="rulesBtn" onclick="openRules(state.game.id)">📜 القانون</button>
+  </header>
+  <main id="content"></main>
+  <footer id="hostBar" class="hostbar hidden">
+    <button class="btn small" onclick="send({type:'end'})">⬅ رجوع لقائمة الألعاب</button>
+  </footer>
+</section>
+
+<div id="modal" class="modal hidden" onclick="if(event.target===this)closeModal()">
+  <div class="sheet"><div id="modalBody"></div><button class="btn gold big" onclick="closeModal()">فهمت 👍</button></div>
+</div>
+<div id="toast" class="toast hidden"></div>
+
+<script src="/app.js"></script>
+<script src="/games.js"></script>
+<script>boot();</script>
+</body>
+</html>
