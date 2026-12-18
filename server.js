@@ -156,6 +156,14 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/games') {
       return json(res, 200, Object.entries(GAMES).map(([id, g]) => ({ id, name: g.name, emoji: g.emoji, min: g.min, max: g.max, desc: g.desc, rules: g.rules })));
     }
+    if (req.method === 'GET' && url.pathname === '/api/stats') {
+      let online = 0, playing = 0; const faces = [];
+      for (const room of rooms.values()) {
+        for (const p of room.players.values()) if (isOn(room, p.id)) { online++; if (room.code === MAIN && faces.length < 5) faces.push(p.name); }
+        if (room.game) playing++;
+      }
+      return json(res, 200, { online, playing, faces });
+    }
     if (req.method === 'GET' && url.pathname === '/api/info') return json(res, 200, { lanUrl: lanUrl() });
     if (req.method === 'GET' && url.pathname === '/api/qr') {
       const text = String(q.text || '').slice(0, 200);

@@ -16,7 +16,7 @@ async function post(url, body) {
 
 async function boot() {
   [GAMES, { lanUrl }] = await Promise.all([fetch('/api/games').then((r) => r.json()), fetch('/api/info').then((r) => r.json())]);
-  $('gamesPreview').innerHTML = GAMES.map((g) => `<span class="chip g-${g.id}">${gameIcon(g.id)}${esc(g.name)}</span>`).join('');
+  renderGallery(); liveStats();
   $('name').value = localStorage.getItem('saha-name') || '';
   const urlRoom = new URLSearchParams(location.search).get('room');
   if (session && (!urlRoom || urlRoom === session.code)) return connect();
@@ -29,7 +29,7 @@ async function enter(url, extra) {
   const name = $('name').value.trim();
   if (!name) { $('name').focus(); return toast('اكتب اسمك أول'); }
   localStorage.setItem('saha-name', name);
-  try { session = await post(url, { name, ...extra }); localStorage.setItem('saha', JSON.stringify(session)); connect(); }
+  try { session = await post(url, { name, ...extra }); localStorage.setItem('saha', JSON.stringify(session)); play('join'); connect(); }
   catch (e) { toast(e.message); }
 }
 const createRoom = () => enter('/api/create', {});
@@ -145,12 +145,13 @@ function render() {
   document.querySelectorAll('.board .w').forEach((w, i) => { if (w.classList.contains('r') && wasRevealed.length && !wasRevealed[i]) w.classList.add('flip'); });
   for (const [id, val] of Object.entries(kept)) if ($(id)) $(id).value = val;
   if (focused && $(focused)) $(focused).focus();
-  if (changed && lastKey) { buzz(40); if (changed && (v.phase === 'end' || v.winner)) { confetti(); buzz([80, 60, 160]); } }
+  if (changed && lastKey) { buzz(40); play('notify'); if (changed && (v.phase === 'end' || v.winner)) { confetti(); buzz([80, 60, 160]); } }
   lastKey = key;
 }
 let lastKey = '';
 const buzz = (p) => { try { navigator.vibrate?.(p); } catch {} };
 function confetti() {
+  play('win');
   const colors = ['#7a2a1e', '#c8743c', '#e0a95c', '#3d6f99', '#6f7c43', '#fbf5ea'];
   for (let i = 0; i < 90; i++) {
     const c = document.createElement('i'); c.className = 'confetti';
@@ -168,3 +169,45 @@ setInterval(() => {
   bar.style.width = `${(left / total) * 100}%`;
   const t = $('secs'); if (t) t.textContent = Math.ceil(left / 1000);
 }, 250);
+
+// ---------- واجهة البداية: معرض الألعاب ----------
+function renderGallery() {
+  $('gallery').innerHTML = GAMES.map((g) => `<article class="poster g-${g.id}" onclick="openRules('${g.id}')">
+    <span class="p-bg">${gameIcon(g.id)}</span>
+    <span class="p-ic">${gameIcon(g.id)}</span>
+    <div><b>${esc(g.name)}</b><small>${esc(g.desc)}</small>
+    <span class="p-meta">👥 ${g.min}–${g.max} لاعبين · 📜 القانون</span></div></article>`).join('');
+  $('galDots').innerHTML = GAMES.map(() => '<i></i>').join('');
+  const track = $('gallery'), posters = [...track.children], dots = [...$('galDots').children];
+  let cur = 0, touchedAt = 0;
+  const mark = () => {
+    const mid = track.getBoundingClientRect().left + track.clientWidth / 2;
+    let best = 0, bd = 1e9;
+    posters.forEach((p, i) => { const r = p.getBoundingClientRect(), dd = Math.abs(r.left + r.width / 2 - mid); if (dd < bd) { bd = dd; best = i; } });
+    if (best !== cur && Date.now() - touchedAt < 1500) play('swipe');
+    cur = best;
+    posters.forEach((p, i) => p.classList.toggle('on', i === cur)); dots.forEach((d, i) => d.classList.toggle('on', i === cur));
+  };
+  const go = (i) => {
+    const r = track.getBoundingClientRect();
+    if ($('home').classList.contains('hidden') || r.top < 0 || r.bottom > innerHeight) return; // لا تحرك الصفحة إذا المعرض مو قدامك
+    posters[i].scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  };
+  track.addEventListener('scroll', () => requestAnimationFrame(mark), { passive: true });
+  ['pointerdown', 'touchstart', 'wheel'].forEach((e) => track.addEventListener(e, () => { touchedAt = Date.now(); }, { passive: true }));
+  dots.forEach((d, i) => d.addEventListener('click', () => { touchedAt = Date.now(); go(i); }));
+  mark();
+  setInterval(() => { if (Date.now() - touchedAt > 6000) go((cur + 1) % posters.length); }, 3800);
+}
+
+async function liveStats() {
+  if (!$('home').classList.contains('hidden')) {
+    try {
+      const s = await fetch('/api/stats').then((r) => r.json());
+      $('liveTxt').textContent = s.online ? `${s.online} متواجد الحين${s.playing ? ` · ${s.playing} ${s.playing > 1 ? 'غرف تلعب' : 'غرفة تلعب'}` : ''}` : 'المجلس مفتوح، كن أول الحاضرين';
+      $('liveFaces').innerHTML = s.faces.map((n) => `<span class="av" style="background:${avColor(n)}">${esc([...n][0])}</span>`).join('');
+      $('live').classList.toggle('busy', s.online > 0);
+    } catch {}
+  }
+  setTimeout(liveStats, 8000);
+}
