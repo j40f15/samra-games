@@ -1,0 +1,23 @@
+// أيقونات ألعاب سمرة: رسم خطي بنفس أسلوب الشعار، تاخذ لونها من currentColor
+const ICONS = {
+  // الشيفرة: مفتاح قديم بفتحة معيّن نجدي
+  codenames: `<circle cx="19" cy="32" r="11"/><path class="f" d="M19 27 l5 5 l-5 5 l-5 -5 z"/>
+    <path d="M30 32 H56 M47 32 V41 M55 32 V43 M39 32 V37"/>`,
+  // برّا السالفة: فقاعة كلام فيها علامة استفهام
+  spy: `<path d="M14 12 H50 a7 7 0 0 1 7 7 V38 a7 7 0 0 1 -7 7 H30 L19 54 V45 H14 a7 7 0 0 1 -7 -7 V19 a7 7 0 0 1 7 -7 z"/>
+    <path d="M26 23 a6 6 0 1 1 8.5 5.5 c-1.8 .9 -2.5 2 -2.5 3.7"/><circle cx="32" cy="39" r="2.6" fill="currentColor" stroke="none"/>`,
+  // المافيا: خنجر مقوّس
+  mafia: `<path d="M27 6 H37 L36 18 H28 z"/><path d="M20 19 H44"/>
+    <path class="f" d="M27 19 C26 33 29 45 41 57 C44 45 41 31 37 19 z"/><path d="M32 6 V2"/>`,
+  // مسابقة السرعة: ساعة توقيت فيها برق
+  quiz: `<circle cx="32" cy="37" r="19"/><path d="M27 8 H37 M32 8 V18 M48 20 L52 16"/>
+    <path class="f" d="M35 24 L25 39 H32 L29 50 L40 34 H33 z" stroke-width="2.5"/>`,
+  // بلّفها: قناع
+  fibbage: `<path d="M8 26 C8 18 22 16 32 21 C42 16 56 18 56 26 C56 38 44 42 38 35 C35 31.5 29 31.5 26 35 C20 42 8 38 8 26 z"/>
+    <path class="f" d="M16 27 c3 -4 9 -4 11 0 c-3 3 -8 3 -11 0 z M37 27 c2 -4 8 -4 11 0 c-3 3 -8 3 -11 0 z" stroke="none"/>
+    <path d="M48 38 L55 58"/>`,
+};
+
+function gameIcon(id, cls = '') {
+  return `<svg class="gi ${cls}" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[id] || ''}</svg>`;
+}

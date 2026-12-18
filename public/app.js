@@ -16,7 +16,7 @@ async function post(url, body) {
 
 async function boot() {
   [GAMES, { lanUrl }] = await Promise.all([fetch('/api/games').then((r) => r.json()), fetch('/api/info').then((r) => r.json())]);
-  $('gamesPreview').innerHTML = GAMES.map((g) => `<span class="chip"><span>${g.emoji}</span>${esc(g.name)}</span>`).join('');
+  $('gamesPreview').innerHTML = GAMES.map((g) => `<span class="chip g-${g.id}">${gameIcon(g.id)}${esc(g.name)}</span>`).join('');
   $('name').value = localStorage.getItem('saha-name') || '';
   const urlRoom = new URLSearchParams(location.search).get('room');
   if (session && (!urlRoom || urlRoom === session.code)) return connect();
@@ -87,7 +87,7 @@ function copyLink() { navigator.clipboard?.writeText(joinLink()).then(() => toas
 
 function openRules(id) {
   const g = GAMES.find((x) => x.id === id);
-  $('modalBody').innerHTML = `<h2>📜 قانون ${g.emoji} ${esc(g.name)}</h2><p class="mute">من ${g.min} إلى ${g.max} لاعبين</p><ol>${g.rules.map((r) => `<li>${esc(r)}</li>`).join('')}</ol>`;
+  $('modalBody').innerHTML = `<h2>📜 قانون ${gameIcon(g.id, 'inline')} ${esc(g.name)}</h2><p class="mute">من ${g.min} إلى ${g.max} لاعبين</p><ol>${g.rules.map((r) => `<li>${esc(r)}</li>`).join('')}</ol>`;
   $('modal').classList.remove('hidden');
 }
 const closeModal = () => $('modal').classList.add('hidden');
@@ -116,7 +116,7 @@ function lobbyHtml() {
   <div class="card"><h3>🎮 اختاروا لعبة</h3>
     ${me.isHost ? '' : '<p class="mute">صاحب الغرفة 👑 هو اللي يبدأ اللعبة. تقدر تقرأ القوانين الحين.</p>'}
     <div class="games">${GAMES.map((g) => `<div class="game g-${g.id}">
-      <span class="emoji">${g.emoji}</span><b>${esc(g.name)}</b><small>${esc(g.desc)}<br>👥 ${g.min}–${g.max}</small>
+      <span class="emoji">${gameIcon(g.id)}</span><b>${esc(g.name)}</b><small>${esc(g.desc)}<br>👥 ${g.min}–${g.max}</small>
       <div class="row"><button class="btn small" onclick="openRules('${g.id}')">📜 قانون اللعبة</button>
       ${me.isHost ? `<button class="btn small gold" onclick="send({type:'start',game:'${g.id}'})" ${state.players.length < g.min ? 'disabled' : ''}>ابدأ ▶</button>` : ''}</div>
     </div>`).join('')}</div>
@@ -127,7 +127,7 @@ function kick(id) { if (confirm('تطرد هذا اللاعب؟')) send({ type: 
 function render() {
   $('home').classList.add('hidden'); $('room').classList.remove('hidden');
   const g = state.game && GAMES.find((x) => x.id === state.game.id);
-  $('roomTitle').textContent = g ? `${g.emoji} ${g.name}` : (state.code === 'SMRA' ? '🔥 السمرة العامة' : `🔒 الغرفة ${state.code}`);
+  $('roomTitle').innerHTML = g ? `${gameIcon(g.id, 'inline')} ${esc(g.name)}` : (state.code === 'SMRA' ? '🔥 السمرة العامة' : `🔒 الغرفة ${esc(state.code)}`);
   $('rulesBtn').classList.toggle('hidden', !g);
   $('hostBar').classList.toggle('hidden', !(g && state.me.isHost));
 
