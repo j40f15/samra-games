@@ -142,105 +142,150 @@ const allIds = () => state.players.map((p) => p.id);
 const endScreen = (title, v) => `<div class="big-card"><div class="val">${title}</div></div><div class="card">${rankList(v.pts, allIds())}</div>${hostBtn('جولة جديدة 🔄', { type: 'again' })}`;
 const nextBtn = (v, label) => hostBtn(v.n < v.total ? label : 'النتيجة النهائية 🏁', { type: 'next' });
 
-// ===== ارسم وخمّن =====
-const pen = { c: '#1d1b1a', w: 10 };
-let drawCur = null, drawPending = [];
-function setPen(k, val) { pen[k] = val; render(); }
-function paintStroke(ctx, st) {
-  ctx.strokeStyle = st.c; ctx.lineWidth = st.w; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.beginPath(); ctx.moveTo(...st.pts[0]);
-  if (st.pts.length === 1) ctx.lineTo(st.pts[0][0] + .1, st.pts[0][1]);
-  for (const q of st.pts.slice(1)) ctx.lineTo(...q);
-  ctx.stroke();
-}
-function dPos(e) { const r = $('dc').getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * 1000), Math.round((e.clientY - r.top) / r.height * 750)]; }
-function flushStroke(cont) {
-  const st = drawCur; drawPending.push(st);
-  act({ type: 'stroke', pts: st.pts, c: st.c, w: st.w }).finally(() => { drawPending = drawPending.filter((x) => x !== st); });
-  drawCur = cont ? { c: st.c, w: st.w, pts: [st.pts.at(-1)] } : null;
-}
-addEventListener('pointermove', (e) => {
-  if (!drawCur || !$('dc')) return;
-  const p = dPos(e), l = drawCur.pts.at(-1);
-  if (Math.hypot(p[0] - l[0], p[1] - l[1]) < 5) return;
-  drawCur.pts.push(p);
-  paintStroke($('dc').getContext('2d'), { c: drawCur.c, w: drawCur.w, pts: [l, p] });
-  if (drawCur.pts.length >= 140) flushStroke(true);
-});
-addEventListener('pointerup', () => drawCur && $('dc') && flushStroke(false));
-addEventListener('pointercancel', () => drawCur && $('dc') && flushStroke(false));
+const tbar = (v, label = 'ثانية') => v.remainMs ? `<div class="timer"><div data-remain="${v.remainMs}" data-total="${v.totalMs}" style="width:${(v.remainMs / v.totalMs) * 100}%"></div></div><p class="center mute">⏱️ <span id="secs">${Math.ceil(v.remainMs / 1000)}</span> ${label}</p>` : '';
+const roundHead = (v) => `<div class="mute center">جولة ${v.n} من ${v.total}</div>`;
+const gainLine = (g) => { const n = (g || {})[state.me.id]; return `<div class="status">${n ? `+${n} لك 🎉` : 'ولا نقطة هالجولة 😅'}</div>`; };
+const pick1 = (list, cur, fn, label = pname) => list.map((id) => `<button class="choice ${cur === id ? 'sel' : ''}" onclick="${fn}('${id}')">${label(id)}</button>`).join('');
 
-GAME_UI.draw = (v) => {
-  if (v.phase === 'end') return endScreen('🎨 خلصت الرسمات', v);
-  const me = state.me.id, drawing = v.phase === 'draw' && v.drawer === me;
-  if (!drawing) drawCur = null;
-  const head = `<div class="mute center">رسمة ${v.n} من ${v.total} — الرسّام: <b>${pname(v.drawer)}</b></div>`;
-  const word = v.word ? `<div class="draw-word">${drawing ? '✏️ ارسم: ' : '🎯 الكلمة: '}<b>${esc(v.word)}</b></div>`
-    : `<div class="draw-word">🤔 وش يرسم؟ <span class="mute">(${v.hint} حروف)</span></div>`;
-  const timer = v.phase === 'draw' ? `<div class="timer"><div data-remain="${v.remainMs}" data-total="80000" style="width:${v.remainMs / 800}%"></div></div>` : '';
-  const tools = drawing ? `<div class="draw-tools">${v.colors.map((c) => `<button class="dc-col ${pen.c === c ? 'sel' : ''}" style="background:${c}" onclick="setPen('c','${c}')" aria-label="لون"></button>`).join('')}
-    <span class="sep"></span>${v.sizes.map((w) => `<button class="dc-size ${pen.w === w ? 'sel' : ''}" onclick="setPen('w',${w})" aria-label="سماكة"><i style="width:${w / 1.6 + 4}px;height:${w / 1.6 + 4}px"></i></button>`).join('')}
-    <span class="sep"></span><button class="dc-size" onclick="act({type:'undo'})" aria-label="تراجع">↩️</button><button class="dc-size" onclick="if(confirm('تمسح الرسمة كلها؟'))act({type:'clear'})" aria-label="مسح">🗑️</button></div>` : '';
-  const canvas = `<div class="canvas-wrap"><canvas id="dc" width="1000" height="750" class="${drawing ? 'pen-on' : ''}"></canvas></div>`;
-  const guessing = v.phase === 'draw' && v.inGame && !drawing && !v.got.includes(me);
-  const form = guessing ? `<form class="clue-form" style="margin-top:10px" onsubmit="event.preventDefault();act({type:'guess',text:$('dg').value});$('dg').value=''">
-      <input id="dg" placeholder="اكتب تخمينك…" maxlength="30" autocomplete="off" required><button class="btn gold">خمّن</button></form>`
-    : v.phase === 'draw' && v.got.includes(me) ? '<p class="center">✅ عرفتها! استنى الباقين</p>' : '';
-  const chat = `<div class="card log draw-chat">${v.chat.slice().reverse().map((m) => m.ok ? `<div class="ok">✅ ${pname(m.by)} عرفها!</div>` : `<div><b>${pname(m.by)}:</b> ${esc(m.text)}</div>`).join('') || '<span class="mute">التخمينات تطلع هنا…</span>'}</div>`;
-  if (v.phase === 'reveal') return `${head}${word}${canvas}<div class="status">${v.got.length ? `🎉 ${v.got.map(pname).join('، ')} عرفوها` : '😅 محد عرفها'}</div>
-    <div class="card">${rankList(v.pts, allIds())}</div>${nextBtn(v, 'الرسمة اللي بعدها ⬅')}`;
-  return `${head}${word}${timer}${tools}${canvas}${form}${chat}
-    ${drawing || isHost() ? `<button class="btn small" onclick="act({type:'skip'})">⏭️ تخطي الرسمة</button>` : ''}`;
-};
-GAME_UI.draw.after = (v) => {
-  const cv = $('dc'); if (!cv) return;
-  const ctx = cv.getContext('2d');
-  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 1000, 750);
-  [...v.strokes, ...drawPending, ...(drawCur ? [drawCur] : [])].forEach((st) => paintStroke(ctx, st));
-  if (cv.classList.contains('pen-on')) cv.onpointerdown = (e) => { e.preventDefault(); drawCur = { c: pen.c, w: pen.w, pts: [dPos(e)] }; paintStroke(ctx, drawCur); };
+// ===== المهمة السرية =====
+let accSus = null, accVic = null;
+const setSus = (id) => { accSus = id; render(); };
+const setVic = (id) => { accVic = id; render(); };
+const accuse = () => { if (!accSus || !accVic) return toast('اختر المشتبه والضحية'); act({ type: 'accuse', suspect: accSus, victim: accVic }); accSus = accVic = null; };
+const misText = (t, target) => esc(t).replace('{t}', `<b class="gold-t">${esc(pname(target))}</b>`);
+GAME_UI.mission = (v) => {
+  const log = v.log.slice().reverse().map((e) => `<div>${e.k === 'done' ? `✅ <b>${pname(e.by)}</b> نفّذ مهمته: ${misText(e.text, e.target)}`
+    : e.k === 'caught' ? `🕵️ <b>${pname(e.by)}</b> كشف <b>${pname(e.suspect)}</b> وهو يحاول: ${misText(e.text, e.target)}`
+    : `❌ <b>${pname(e.by)}</b> اتهم <b>${pname(e.suspect)}</b> غلط`}</div>`).join('');
+  const logBox = log ? `<div class="card log">${log}</div>` : '';
+  if (v.phase === 'end') return endScreen('🏁 خلصت المهمات', v) + logBox;
+  if (!v.inGame) return notIn + logBox;
+  const others = v.players.filter((id) => id !== state.me.id);
+  return `<div class="big-card mission-card"><div class="lbl">🎯 مهمتك السرية رقم ${v.mine.n}</div><div class="val" style="font-size:24px">${misText(v.mine.text, v.mine.target)}</div></div>
+    <div class="choices two"><button class="btn gold" onclick="act({type:'done'})">نفّذتها ✅</button><button class="btn small" onclick="act({type:'swap'})">غيّرها (-١) 🔁</button></div>
+    <details class="card acc"${accSus ? ' open' : ''}><summary>🕵️ أتهم أحد يحاول فيني أو بغيري</summary>
+      <p class="mute">مين المشتبه؟</p><div class="choices two">${pick1(others, accSus, 'setSus')}</div>
+      <p class="mute">وعلى مين يسوي المهمة؟</p><div class="choices two">${pick1(v.players.filter((id) => id !== accSus), accVic, 'setVic')}</div>
+      <button class="btn gold" onclick="accuse()" ${v.coolMs ? 'disabled' : ''}>${v.coolMs ? `استنى ${Math.ceil(v.coolMs / 1000)} ث` : 'أتهم! (صح +٢ / غلط -١)'}</button></details>
+    <div class="card">${rankList(v.pts, v.players)}</div>${hostBtn('أنهِ اللعبة 🏁', { type: 'finish' })}${logBox}`;
 };
 
-// ===== مين أكثر واحد؟ =====
-GAME_UI.who = (v) => {
-  if (v.phase === 'end') return endScreen('👉 خلصت الأسئلة', v);
-  const head = `<div class="mute center">سؤال ${v.n} من ${v.total}</div>
-    <div class="big-card" style="padding:22px"><div class="lbl">مين أكثر واحد…</div><div style="font-size:24px;font-weight:800">${esc(v.q)}؟</div></div>`;
-  if (v.phase === 'vote') return `${head}${!v.inGame ? notIn : `<div class="choices two">${v.players.map((id) => `<button class="choice ${v.myVote === id ? 'sel' : ''}" onclick="act({type:'vote',target:'${id}'})">${pname(id)}${id === state.me.id ? ' <small>(أنا)</small>' : ''}</button>`).join('')}</div>`}
-    <p class="center mute">صوّت ${v.voted} من ${v.players.length}${v.myVote ? ' — تقدر تغيّر صوتك لين يخلص الكل' : ''}</p>
-    ${isHost() && v.voted ? `<button class="btn small" onclick="act({type:'reveal'})">👀 اكشف النتيجة الحين</button>` : ''}`;
-  const ids = Object.keys(v.count).sort((a, b) => v.count[b] - v.count[a]);
-  const max = v.count[ids[0]] || 1;
-  return `${head}<div class="status">👑 ${v.top.map(pname).join(' و ') || '—'}</div>
-    <div class="card">${ids.map((id) => `<div class="bar-row ${v.top.includes(id) ? 'top' : ''}"><div class="bar-h"><span>${pname(id)}</span><b>${v.count[id]}</b></div>
-      <div class="bar"><i style="width:${v.count[id] / max * 100}%"></i></div><small class="mute">${Object.keys(v.votes).filter((k) => v.votes[k] === id).map(pname).join('، ')}</small></div>`).join('')}</div>
-    <div class="status" style="font-size:18px">${v.gained[state.me.id] ? '🎉 صوّتت مع الأغلبية +1' : v.votes[state.me.id] ? '😅 كنت برّا الأغلبية' : ''}</div>
-    <div class="card">${rankList(v.pts, allIds())}</div>${nextBtn(v, 'السؤال اللي بعده ⬅')}`;
+// ===== المحكمة =====
+const ROLE = { def: ['🙋', 'المتهم', 'دافع عن نفسك بأعذارك'], pros: ['🧑‍⚖️', 'المدعي العام', 'اتهمه بأدلتك وقنع المحلّفين'], wit: ['👁️', 'الشاهد', 'اشهد بأسلوب يخدم جهتك السرية'], jury: ['🪑', 'محلّف', 'اسمع وبعدين احكم'] };
+GAME_UI.court = (v) => {
+  if (v.phase === 'end') return endScreen('🏁 رُفعت الجلسة', v);
+  const me = state.me.id;
+  const role = me === v.def ? 'def' : me === v.pros ? 'pros' : v.wits.includes(me) ? 'wit' : v.jury.includes(me) ? 'jury' : null;
+  const crime = `${roundHead(v)}<div class="big-card"><div class="lbl">⚖️ القضية رقم ${v.n}: <b>${pname(v.def)}</b> متهم بأنه</div><div class="val" style="font-size:22px">${esc(v.crime)}</div></div>`;
+  const cast = `<div class="card mute">🧑‍⚖️ المدعي: <b>${pname(v.pros)}</b> · 👁️ ${v.wits.length > 1 ? 'الشهود' : 'الشاهد'}: <b>${v.wits.map(pname).join(' و')}</b> · 🪑 المحلّفين: ${v.jury.map(pname).join('، ')}</div>`;
+  const myCard = role ? `<div class="card role-card"><b>${ROLE[role][0]} دورك: ${ROLE[role][1]}</b> — <span class="mute">${ROLE[role][2]}</span>
+    ${v.mySide ? `<div class="status">جهتك السرية: ${v.mySide === 'guilty' ? '🔴 ورّطه (مذنب)' : '🟢 برّئه (بريء)'}</div>` : ''}
+    ${v.cards ? `<ul>${v.cards.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}</div>` : notIn;
+  if (v.phase === 'trial') return crime + myCard + tbar(v, 'ثانية للمرافعة') + `<p class="center">🗣️ ابدوا المحاكمة بالكلام: المدعي ← المتهم ← الشاهد</p>`
+    + (state.me.isHost || role === 'def' || role === 'pros' ? `<button class="btn gold" onclick="act({type:'verdict'})">خلصنا المرافعة، للتصويت ⚖️</button>` : '') + cast;
+  if (v.phase === 'verdict') return crime + (role === 'jury'
+    ? `<p class="center">🪑 وش حكمك؟</p><div class="choices two"><button class="choice c0 ${v.myVote === 'guilty' ? 'sel' : ''}" onclick="act({type:'vote',v:'guilty'})">🔴 مذنب</button><button class="choice c1 ${v.myVote === 'innocent' ? 'sel' : ''}" onclick="act({type:'vote',v:'innocent'})">🟢 بريء</button></div>`
+    : '<div class="status">🪑 المحلّفين يتشاورون…</div>') + `<p class="center mute">صوّت ${v.voted} من ${v.jury.length}</p>` + hostBtn('أعلن الحكم الحين', { type: 'close' }) + cast;
+  const r = v.result;
+  return crime + `<div class="big-card verdict ${r.guilty ? 'g' : 'i'}"><div class="val">${r.guilty ? '🔴 مذنب!' : '🟢 بريء!'}</div><div class="lbl">${r.g} مذنب · ${r.i} بريء</div></div>
+    <div class="card">${v.wits.map((w) => `👁️ <b>${pname(w)}</b> كان سراً ${v.side[w] === 'guilty' ? '🔴 يورّطه' : '🟢 يبرّئه'}`).join('<br>')}</div>
+    ${gainLine(v.gains)}<div class="card">${rankList(v.pts, allIds())}</div>${nextBtn(v, 'القضية اللي بعدها ⬅')}`;
 };
 
-// ===== لو خيّروك =====
-let wyrSel = { n: 0 };
-function wyrPick(k, i, n) {
-  if (wyrSel.n !== n) wyrSel = { n };
-  wyrSel[k] = i;
-  if (wyrSel.me !== undefined && wyrSel.guess !== undefined) act({ type: 'pick', me: wyrSel.me, guess: wyrSel.guess });
-  render();
-}
-GAME_UI.wyr = (v) => {
-  if (v.phase === 'end') return endScreen('⚖️ خلصت الأسئلة', v);
-  if (wyrSel.n !== v.n) wyrSel = { n: v.n };
-  const opts = v.q;
-  const head = `<div class="mute center">سؤال ${v.n} من ${v.total}</div><div class="status">⚖️ لو خيّروك…</div>`;
-  if (v.phase === 'pick') {
-    if (!v.inGame) return head + notIn;
-    const sel = v.mine || wyrSel;
-    const row = (k, title) => `<h3 class="center wyr-h">${title}</h3><div class="choices two">${opts.map((o, i) => `<button class="choice c${i} ${sel[k] === i ? 'sel' : ''}" ${v.mine ? 'disabled' : ''} onclick="wyrPick('${k}',${i},${v.n})">${esc(o)}</button>`).join('')}</div>`;
-    return `${head}${row('me', '👤 وش تختار أنت؟')}${row('guess', '👥 وش تتوقع يختار أغلب الربع؟')}
-      <p class="center mute">${v.mine ? '✅ جاوبت! ' : ''}جاوب ${v.answered} من ${v.count}</p>
-      ${isHost() && v.answered ? `<button class="btn small" onclick="act({type:'reveal'})">👀 اكشف الحين</button>` : ''}`;
+// ===== شاهد الزور =====
+let wSel = [null, null, null], wRound = 0;
+const wPick = (q, o) => { wSel[q] = o; render(); };
+const COLOR_N = { red: 'أحمر', green: 'أخضر', blue: 'أزرق', gold: 'ذهبي' };
+const sceneGrid = (cells) => `<div class="scene">${cells.map((c) => `<div class="cell cl-${c.c}">${c.e}</div>`).join('')}</div>`;
+GAME_UI.witness = (v) => {
+  if (v.phase === 'end') return endScreen('🏁 انتهت الشهادات', v);
+  if (wRound !== v.n) { wRound = v.n; wSel = [null, null, null]; }
+  const head = roundHead(v);
+  if (!v.inGame) return head + notIn;
+  if (v.phase === 'watch') return head + (v.isLiar
+    ? `<div class="big-card liar"><div class="val">🤫 أنت شاهد الزور</div><div class="lbl">ما تشوف المشهد… سوّ نفسك مركّز وجاوب بثقة!</div></div>`
+    : `<div class="status">👀 احفظ المشهد!</div>${sceneGrid(v.scene)}`) + tbar(v);
+  if (v.phase === 'answer') {
+    if (v.mine) return head + `<div class="status">✅ أرسلت أجوبتك — انتظر الباقين (${v.done} من ${v.players.length})</div>` + tbar(v) + hostBtn('كفاية، للتصويت', { type: 'skip' });
+    return head + (v.isLiar ? '<p class="center mute">🤫 خمّن بذكاء…</p>' : '') + v.qs.map((q, i) => `<div class="card"><b>${i + 1}. ${esc(q.q)}</b><div class="choices two ${i === 0 ? 'emo' : ''}">${q.opts.map((o) =>
+      `<button class="choice ${wSel[i] === o ? 'sel' : ''}" onclick='wPick(${i},${J(o)})'>${esc(o)}</button>`).join('')}</div></div>`).join('')
+      + `<button class="btn gold" ${wSel.includes(null) ? 'disabled' : ''} onclick='act({type:"answer",ans:wSel})'>أرسل أجوبتي</button>` + tbar(v);
   }
-  const tot = v.n2[0] + v.n2[1] || 1;
-  return `${head}<div class="wyr-res">${opts.map((o, i) => `<div class="wyr-opt ${v.major === i ? 'win' : ''}"><b>${esc(o)}</b><div class="pct">${Math.round(v.n2[i] / tot * 100)}%</div>
-      <small>${Object.keys(v.who).filter((k) => v.who[k] === i).map(pname).join('، ') || '—'}</small></div>`).join('')}</div>
-    <div class="status" style="font-size:18px">${v.major === null ? '🤝 تعادل! محد ياخذ نقطة' : v.gained[state.me.id] ? '🎉 توقعك صح +1' : v.mine ? '😅 توقعك خطأ' : ''}</div>
-    <div class="card">${rankList(v.pts, allIds())}</div>${nextBtn(v, 'السؤال اللي بعده ⬅')}`;
+  const table = `<div class="card"><table class="ans"><tr><th></th>${v.qs.map((q, i) => `<th>س${i + 1}<br><small>${esc(q.a)}</small></th>`).join('')}</tr>${v.players.map((id) =>
+    `<tr class="${v.liar === id ? 'liar-row' : ''}"><td>${pname(id)}${v.liar === id ? ' 🤥' : ''}</td>${v.qs.map((q, i) => { const a = (v.answers[id] || [])[i]; return `<td>${a == null ? '—' : `${esc(a)} ${a === q.a ? '✅' : '❌'}`}</td>`; }).join('')}</tr>`).join('')}</table></div>`;
+  if (v.phase === 'vote') return head + table + `<p class="center">🕵️ مين شاهد الزور؟</p><div class="choices two">${pick1(v.players.filter((id) => id !== state.me.id), v.myVote, "((t)=>act({type:'vote',target:t}))")}</div>
+    <p class="center mute">صوّت ${v.voted} من ${v.players.length}</p>${hostBtn('اكشف الحين', { type: 'skip' })}`;
+  return head + `<div class="big-card ${v.caught ? '' : 'liar'}"><div class="val">${v.caught ? '🎯 انكشف!' : '😈 فلت!'}</div><div class="lbl">شاهد الزور كان <b>${pname(v.liar)}</b></div></div>`
+    + sceneGrid(v.scene) + table + gainLine(v.gains) + `<div class="card">${rankList(v.pts, allIds())}</div>${nextBtn(v, 'الجولة اللي بعدها ⬅')}`;
+};
+
+// ===== بورصة الربع =====
+let stk = { n: 0, vote: null, stock: null, pct: 25 };
+const stkSet = (k, x) => { stk[k] = x; render(); };
+const spark = (h) => {
+  const max = Math.max(...h), min = Math.min(...h), w = 70, ht = 22;
+  const pts = h.map((y, i) => `${h.length > 1 ? (i / (h.length - 1)) * w : w / 2},${max === min ? ht / 2 : ht - ((y - min) / (max - min)) * ht}`).join(' ');
+  const up = h[h.length - 1] >= h[0];
+  return `<svg class="spark" viewBox="-2 -2 ${w + 4} ${ht + 4}"><polyline points="${pts}" fill="none" stroke="${up ? '#3fb36b' : '#e0524a'}" stroke-width="2.2" stroke-linejoin="round"/></svg>`;
+};
+GAME_UI.stocks = (v) => {
+  const me = state.me.id;
+  if (stk.n !== v.n) stk = { n: v.n, vote: null, stock: null, pct: 25 };
+  const board = `<div class="card"><table class="market">${[...v.players].sort((a, b) => v.price[b] - v.price[a]).map((id) => {
+    const h = v.hist[id] || [10], prev = h[h.length - 2] ?? h[0], ch = h[h.length - 1] - prev;
+    return `<tr class="${id === me ? 'me' : ''}"><td>${pname(id)}</td><td>${spark(h)}</td><td class="px">${v.price[id]}</td><td class="${ch > 0 ? 'up' : ch < 0 ? 'down' : 'mute'}">${ch > 0 ? '▲' : ch < 0 ? '▼' : '•'}${Math.abs(ch) || ''}</td><td class="mute">💰${v.cash[id]}</td></tr>`;
+  }).join('')}</table></div>`;
+  if (v.phase === 'end') return endScreen('🏁 قفل السوق — الأغنى يفوز', v) + board;
+  const news = `${roundHead(v)}<div class="big-card news"><div class="lbl">📰 خبر السوق</div><div class="val" style="font-size:21px">${esc(v.news)}</div></div>`;
+  const myCash = v.cash[me] != null ? `<div class="status">محفظتك: 💰 ${v.cash[me]}</div>` : '';
+  if (v.phase === 'trade') {
+    if (!v.inGame) return news + notIn + board;
+    if (v.mine) return news + `<div class="status">✅ صفقتك مسجلة — صوتك لـ <b>${pname(v.mine.vote)}</b>${v.mine.pct ? ` واستثمرت ${v.mine.pct}% بسهم <b>${pname(v.mine.stock)}</b>` : ''}</div><p class="center mute">جاهز ${v.done} من ${v.players.length}</p>` + tbar(v) + hostBtn('سكّر السوق الحين', { type: 'close' }) + board;
+    const others = v.players.filter((id) => id !== me);
+    return news + myCash + tbar(v) + `<div class="card"><b>🗳️ مين ينطبق عليه الخبر؟</b><div class="choices two">${pick1(others, stk.vote, "((t)=>stkSet('vote',t))")}</div></div>
+      <div class="card"><b>📈 بأي سهم تستثمر؟</b><div class="choices two">${pick1(others, stk.stock, "((t)=>stkSet('stock',t))", (id) => `${pname(id)} <small>${v.price[id]}</small>`)}</div>
+      <div class="choices pcts">${[0, 10, 25, 50].map((p) => `<button class="choice ${stk.pct === p ? 'sel' : ''}" onclick="stkSet('pct',${p})">${p ? p + '%' : 'ولا شي'}</button>`).join('')}</div></div>
+      <button class="btn gold wide" ${!stk.vote || (stk.pct && !stk.stock) ? 'disabled' : ''} onclick='act({type:"pick",vote:stk.vote,stock:stk.stock,pct:stk.pct})'>نفّذ الصفقة</button>` + board;
+  }
+  const r = v.report, d = r.deals[me];
+  const top = Object.entries(r.votes).sort((a, b) => b[1] - a[1])[0];
+  return news + (top ? `<div class="big-card"><div class="lbl">السوق قرر 📊</div><div class="val">${pname(top[0])} 🚀</div><div class="lbl">${top[1]} صوت</div></div>` : '')
+    + (d ? `<div class="status">${d.pct ? `صفقتك بسهم ${pname(d.stock)}: ${d.profit >= 0 ? '🟢 +' : '🔴 '}${d.profit}` : 'ما استثمرت'}${d.bonus ? ` · أصوات عليك: +${d.bonus}` : ''}</div>` : '')
+    + myCash + board + nextBtn(v, 'الخبر اللي بعده ⬅');
+};
+
+// ===== عقل واحد =====
+GAME_UI.mind = (v) => {
+  if (v.phase === 'end') return endScreen(v.jackpot ? '🎉 جاكبوت! صرتوا عقل واحد' : '🏁 خلصت الجولات', v);
+  const pair = `${roundHead(v)}<div class="big-card mind-pair"><div class="val">${esc(v.pair[0])} <span class="plus">+</span> ${esc(v.pair[1])}</div><div class="lbl">وش الكلمة اللي تربطهم؟</div></div>`;
+  if (v.phase === 'write') {
+    if (!v.inGame) return pair + notIn;
+    return pair + (v.mine ? `<div class="card center">✅ كلمتك: <b>${esc(v.mine)}</b><br><span class="mute">تقدر تغيّرها لين يخلص الكل</span></div>` : '')
+      + `<form class="row" onsubmit="event.preventDefault();act({type:'word',word:$('mw').value});$('mw').value=''"><input id="mw" maxlength="20" placeholder="كلمة وحدة" autocomplete="off"><button class="btn gold" style="flex:none">أرسل</button></form>`
+      + `<p class="center mute">كتب ${v.done} من ${v.of}</p>` + tbar(v) + hostBtn('اكشف الحين', { type: 'close' });
+  }
+  return pair + (v.jackpot ? '<div class="status">🎉 جاكبوت! الكل كتب نفس الكلمة</div>' : '')
+    + `<div class="card">${v.groups.map((g) => `<div class="bar-row ${g.ids.length > 1 ? 'top' : ''}"><b>${esc(g.word)}</b> <span class="mute">×${g.ids.length}</span><div class="mute">${g.ids.map(pname).join('، ')}</div></div>`).join('') || 'محد كتب 😅'}</div>`
+    + gainLine(v.gains) + (v.nextPair && !v.jackpot ? `<p class="center mute">الجولة الجاية: <b>${esc(v.nextPair[0])} + ${esc(v.nextPair[1])}</b></p>` : '')
+    + `<div class="card">${rankList(v.pts, allIds())}</div>` + hostBtn(v.jackpot || v.n >= v.total ? 'النتيجة النهائية 🏁' : 'الجولة اللي بعدها ⬅', { type: 'next' });
+};
+
+// ===== الصندوق الأسود =====
+GAME_UI.box = (v) => {
+  if (v.phase === 'end') return endScreen('🏁 انفتحت كل الصناديق', v);
+  const head = roundHead(v) + `<div class="big-card blackbox"><div class="val">${v.phase === 'reveal' ? `📦 ${esc(v.answer)}` : '📦 ؟؟؟'}</div><div class="lbl">${v.phase === 'reveal' ? 'هذا اللي كان بالصندوق' : 'وش اللي بالصندوق؟'}</div></div>`;
+  const facts = `${v.myFact ? `<div class="card fact mine"><span class="lbl">🔒 معلومتك السرية</span><b>${esc(v.myFact)}</b></div>` : ''}
+    ${v.got.map((h) => `<div class="card fact got"><span class="lbl">🤝 من ${pname(h.from)}</span><b>${esc(h.text)}</b></div>`).join('')}
+    ${v.public.map((t) => `<div class="card fact pub"><span class="lbl">📢 للكل</span><b>${esc(t)}</b></div>`).join('')}`;
+  const solved = v.solved.length ? `<p class="center">😎 عرفوه: ${v.solved.map(pname).join('، ')}</p>` : '';
+  if (v.phase === 'play') {
+    if (!v.inGame) return head + notIn + solved;
+    const others = v.players.filter((id) => id !== state.me.id && !v.sentTo.includes(id));
+    return head + facts + tbar(v) + solved + (v.iSolved ? '<div class="status">✅ عرفته! ساعد غيرك وخذ نقاط إذا عرفوه</div>' : v.wrongLeft > 0
+      ? `<form class="row" onsubmit="event.preventDefault();act({type:'guess',word:$('bg').value});$('bg').value=''"><input id="bg" maxlength="30" placeholder="وش تتوقع؟ (باقي لك ${v.wrongLeft})" autocomplete="off"><button class="btn gold" style="flex:none">خمّن</button></form>` : '<div class="status">❌ خلصت محاولاتك — بس تقدر تساعد</div>')
+      + (others.length ? `<div class="card"><b>🤝 أرسل معلومتك سراً لـ:</b><div class="choices two">${others.map((id) => `<button class="choice" onclick='act({type:"hint",to:${J(id)}})'>${pname(id)}</button>`).join('')}</div><p class="mute">إذا عرفه بمساعدتك تاخذ +١</p></div>` : '')
+      + hostBtn('أنهِ الجولة', { type: 'close' });
+  }
+  return head + `<div class="card"><b>كل المعلومات:</b><ul>${v.all.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>` + solved
+    + gainLine(v.gains) + `<div class="card">${rankList(v.pts, allIds())}</div>${nextBtn(v, 'الصندوق اللي بعده ⬅')}`;
 };

@@ -287,24 +287,39 @@ h2, h3, .status, .title { font-family:var(--head); font-weight:600; }
 .react-fly span { font-size:46px; filter:drop-shadow(0 3px 6px rgba(0,0,0,.25)); }
 .react-fly small { background:var(--wine); color:var(--cream); border-radius:999px; padding:0 8px; font-size:12px; }
 @keyframes fly { 0% { transform:translateY(0) scale(.6); opacity:0; } 12% { transform:translateY(-30px) scale(1.15); opacity:1; } 100% { transform:translateY(-60vh) scale(1); opacity:0; } }
-/* ---- الألعاب الجديدة ---- */
-.g-draw { --g1:#b5813a; --g2:#5c3a12; } .g-who { --g1:#4f7f6e; --g2:#21392f; } .g-wyr { --g1:#5d5a9a; --g2:#2a2850; }
-body[data-game="draw"] { --accent:#8a5a1e; } body[data-game="who"] { --accent:#36604f; } body[data-game="wyr"] { --accent:#45427a; }
-.draw-word { text-align:center; font-size:20px; margin:4px 0 10px; font-family:var(--head); } .draw-word b { color:var(--brand); font-size:26px; }
-.canvas-wrap { background:#fff; border-radius:18px; overflow:hidden; border:2px solid var(--line); box-shadow:0 6px 20px rgba(0,0,0,.08); }
-#dc { display:block; width:100%; height:auto; aspect-ratio:4/3; } #dc.pen-on { touch-action:none; cursor:crosshair; }
-.draw-tools { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:6px; margin-bottom:8px; }
-.draw-tools .sep { width:1px; height:26px; background:var(--line); margin:0 2px; }
-.dc-col, .dc-size { width:34px; height:34px; border-radius:50%; border:2px solid var(--line); cursor:pointer; padding:0; display:grid; place-items:center; background:var(--surface); font-size:16px; }
-.dc-col.sel, .dc-size.sel { box-shadow:0 0 0 3px var(--ochre); border-color:var(--brand); }
-.dc-size i { display:block; border-radius:50%; background:var(--ink); }
-.draw-chat { margin-top:10px; max-height:140px; overflow:auto; } .draw-chat .ok { color:#4f7a22; font-weight:700; }
-.bar-row { margin-bottom:10px; } .bar-h { display:flex; justify-content:space-between; font-weight:600; }
-.bar { height:12px; background:var(--sand2); border-radius:8px; overflow:hidden; margin:3px 0; } .bar i { display:block; height:100%; background:linear-gradient(90deg,var(--clay),var(--wine)); border-radius:8px; }
-.bar-row.top .bar i { background:linear-gradient(90deg,#e0a95c,#a8682a); } .bar-row.top .bar-h span::before { content:"👑 "; }
-.wyr-h { margin:14px 0 8px; font-size:17px; color:var(--brand); }
-.wyr-res { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-.wyr-opt { background:var(--surface); border:1.5px solid var(--line); border-radius:18px; padding:16px 10px; text-align:center; }
-.wyr-opt.win { border-color:var(--ochre); box-shadow:0 0 0 3px color-mix(in srgb,var(--ochre) 40%,transparent); }
-.wyr-opt .pct { font-family:var(--head); font-size:40px; font-weight:700; color:var(--brand); } .wyr-opt small { color:var(--mute); }
-.canvas-wrap { max-width:calc(58vh * 4 / 3); margin-inline:auto; }
+
+/* ---- الألعاب الأصلية ---- */
+body[data-game="mission"] { --accent:#a2482f; } body[data-game="court"] { --accent:#5d5aa0; } body[data-game="witness"] { --accent:#2f7f7a; }
+body[data-game="stocks"] { --accent:#3f8a4a; } body[data-game="mind"] { --accent:#9a5aa8; } body[data-game="box"] { --accent:#4b4b52; }
+.g-mission { --g1:#b4553a; --g2:#4a1f14; } .g-court { --g1:#6a67b0; --g2:#26244d; } .g-witness { --g1:#33908a; --g2:#123a37; }
+.g-stocks { --g1:#4a9c56; --g2:#183d1e; } .g-mind { --g1:#a866b6; --g2:#3c1f44; } .g-box { --g1:#5c5c66; --g2:#1b1b20; }
+.gold-t { color:var(--gold); }
+.mission-card .val b { color:var(--gold); }
+details.acc summary { cursor:pointer; font-weight:800; }
+details.acc .btn { width:100%; margin-top:10px; }
+.role-card ul, .card ul { margin:8px 0 0; padding-inline-start:20px; line-height:1.9; }
+.verdict.g { background:linear-gradient(160deg,#7a2a25,#3a1210); } .verdict.i { background:linear-gradient(160deg,#2a6a3d,#10301a); }
+.scene { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; max-width:330px; margin:12px auto; }
+.scene .cell { aspect-ratio:1; display:grid; place-items:center; font-size:clamp(34px,11vw,52px); border-radius:14px; box-shadow:inset 0 0 0 2px #0002; }
+.cl-red { background:#c94a3f; } .cl-green { background:#3f9a55; } .cl-blue { background:#3d6fb0; } .cl-gold { background:#d4a43a; }
+.big-card.liar { background:linear-gradient(160deg,#5a2440,#24101c); }
+table.ans, table.market { width:100%; border-collapse:collapse; font-size:14px; }
+table.ans th, table.ans td { padding:6px 4px; text-align:center; border-bottom:1px solid #ffffff14; }
+table.ans td:first-child { text-align:start; font-weight:700; }
+tr.liar-row td { background:#e0524a22; }
+table.market td { padding:6px 4px; border-bottom:1px solid #ffffff14; }
+table.market tr.me td { background:#ffffff0d; } table.market .px { font-weight:800; font-size:16px; }
+table.market .up { color:#3fb36b; } table.market .down { color:#e0524a; }
+.spark { width:70px; height:24px; display:block; }
+.choices.pcts { grid-template-columns:repeat(4,1fr); margin-top:8px; }
+.big-card.news .val { line-height:1.5; }
+.mind-pair .val { font-size:30px; } .mind-pair .plus { color:var(--gold); margin:0 8px; }
+.bar-row { padding:8px 10px; border-radius:10px; margin-bottom:6px; background:#ffffff08; }
+.bar-row.top { background:color-mix(in srgb, var(--gold) 18%, transparent); }
+.blackbox { background:linear-gradient(160deg,#2b2b31,#0d0d10); }
+.fact { display:flex; flex-direction:column; gap:4px; padding:12px 14px; }
+.fact .lbl { font-size:12px; opacity:.75; } .fact b { font-size:17px; }
+.fact.mine { border-inline-start:4px solid var(--gold); } .fact.got { border-inline-start:4px solid #3fb36b; } .fact.pub { border-inline-start:4px solid #6d8fd6; }
+
+.choices.emo .choice{font-size:2rem;padding:.4rem}
+.btn.wide{display:block;width:100%;margin:.6rem 0}

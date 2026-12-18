@@ -22,4 +22,16 @@ function plurality(votes) {
   return { top: sorted[0][0], count };
 }
 
-module.exports = { shuffle, pick, norm, present, plurality };
+// مؤقت للعبة: ينفّذ fn بعد ms ثم يحدّث الشاشات
+function later(room, s, ms, fn) {
+  clearTimeout(s.timer);
+  s.deadline = Date.now() + ms;
+  s.timer = setTimeout(() => { fn(); room.update(); }, ms);
+}
+// يضيف نقاط داخل اللعبة وللترتيب العام (الموجب بس)
+function award(room, s, id, n) {
+  s.pts[id] = (s.pts[id] || 0) + n;
+  if (n > 0) room.addScore(id, n);
+}
+
+module.exports = { shuffle, pick, norm, present, plurality, later, award };

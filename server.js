@@ -9,7 +9,7 @@ const QRCode = require('qrcode');
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, 'public');
 const GAMES = Object.fromEntries(
-  ['codenames', 'spy', 'mafia', 'quiz', 'fibbage', 'draw', 'who', 'wyr'].map((id) => [id, require(`./games/${id}`)]),
+  ['codenames', 'spy', 'mafia', 'quiz', 'fibbage', 'mission', 'court', 'witness', 'stocks', 'mind', 'box'].map((id) => [id, require(`./games/${id}`)]),
 );
 const rooms = new Map();
 
