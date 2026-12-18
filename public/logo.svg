@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <!-- شعار ساحة: نجمة ثمانية + حجر نرد ذهبي -->
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fbeec6"/>
+      <stop offset=".45" stop-color="#d9b25f"/>
+      <stop offset=".75" stop-color="#a87b2d"/>
+      <stop offset="1" stop-color="#f1d58e"/>
+    </linearGradient>
+    <radialGradient id="bg" cx=".5" cy=".4" r=".6">
+      <stop offset="0" stop-color="#2a2018"/>
+      <stop offset="1" stop-color="#0e0b0a"/>
+    </radialGradient>
+  </defs>
+  <g transform="translate(60 60)">
+    <rect x="-40" y="-40" width="80" height="80" rx="6" fill="url(#bg)" stroke="url(#g)" stroke-width="3"/>
+    <rect x="-40" y="-40" width="80" height="80" rx="6" fill="url(#bg)" stroke="url(#g)" stroke-width="3" transform="rotate(45)"/>
+    <rect x="-40" y="-40" width="80" height="80" rx="6" fill="none" stroke="url(#g)" stroke-width="3"/>
+    <circle r="31" fill="none" stroke="url(#g)" stroke-width="1" opacity=".55"/>
+    <rect x="-19" y="-19" width="38" height="38" rx="7" fill="url(#g)" transform="rotate(45)"/>
+    <circle cy="-13" r="4.2" fill="#14100c"/>
+    <circle r="4.2" fill="#14100c"/>
+    <circle cy="13" r="4.2" fill="#14100c"/>
+  </g>
+</svg>

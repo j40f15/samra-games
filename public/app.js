@@ -151,7 +151,7 @@ function render() {
 let lastKey = '';
 const buzz = (p) => { try { navigator.vibrate?.(p); } catch {} };
 function confetti() {
-  const colors = ['#ffc83d', '#ff5a6a', '#4f8cff', '#2fdc8a', '#ec4899', '#8b5cf6'];
+  const colors = ['#fbeec6', '#d9b25f', '#a87b2d', '#f1d58e', '#fff8e6', '#c9a24a'];
   for (let i = 0; i < 90; i++) {
     const c = document.createElement('i'); c.className = 'confetti';
     c.style.cssText = `left:${Math.random() * 100}vw;background:${colors[i % 6]};animation-duration:${2 + Math.random() * 2}s;animation-delay:${Math.random() * .6}s;border-radius:${Math.random() < .5 ? '50%' : '2px'}`;

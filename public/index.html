@@ -3,8 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="theme-color" content="#0d0b1f">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎲</text></svg>">
+<meta name="theme-color" content="#0b0908">
+<meta name="description" content="ساحة — مجلس الألعاب الجماعية. كل واحد بجواله، ادخل باسمك والعب مع ربعك.">
+<meta property="og:title" content="ساحة — مجلس الألعاب">
+<meta property="og:description" content="ألعاب جماعية فخمة، كل واحد بجواله.">
+<meta property="og:image" content="/logo.svg">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/logo.svg">
 <title>ساحة الألعاب — ألعاب جماعية</title>
 <link rel="stylesheet" href="/style.css">
 </head>
@@ -12,15 +17,15 @@
 
 <section id="home" class="screen">
   <div class="hero">
-    <div class="logo">🎲</div>
-    <h1>ساحة الألعاب</h1>
-    <p>ألعاب جماعية — كل واحد بجواله</p>
+    <img class="logo" src="/logo.svg" alt="" width="112" height="112">
+    <h1>ساحة</h1>
+    <div class="tagline"><span>مجلس الألعاب الجماعية</span></div>
   </div>
   <form class="box" onsubmit="event.preventDefault(); joinRoom()">
-    <h2 class="center" style="margin:0 0 4px">👋 هلا والله!</h2>
-    <p class="mute center" style="margin:0 0 14px" id="joinHint">اكتب اسمك وادخل العب مع الموجودين</p>
-    <input id="name" maxlength="16" placeholder="✍️ ضيف اسمك هنا" autocomplete="off" enterkeyhint="go">
-    <button class="btn gold big" type="submit">ادخل والعب 🎮</button>
+    <h2 class="welcome">حيّاك الله</h2>
+    <p class="mute center" style="margin:0 0 16px" id="joinHint">اكتب اسمك وادخل العب مع الموجودين</p>
+    <input id="name" maxlength="16" placeholder="اسمك الكريم" autocomplete="off" enterkeyhint="go">
+    <button class="btn gold big" type="submit">ادخل المجلس</button>
     <details class="more">
       <summary>غرفة خاصة أو عندك كود؟</summary>
       <input id="joinCode" maxlength="4" placeholder="كود الغرفة (اختياري)" class="code-input" autocomplete="off">
