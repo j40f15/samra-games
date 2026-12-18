@@ -1,4 +1,4 @@
-// ساحة الألعاب — سيرفر الغرف. السيرفر هو الحَكَم: كل لاعب يستلم بس اللي يحق له يشوفه.
+// سمرة — سيرفر الغرف. السيرفر هو الحَكَم: كل لاعب يستلم بس اللي يحق له يشوفه.
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -28,7 +28,7 @@ function lanUrl() {
 }
 
 // ---------- الغرف ----------
-const MAIN = 'SAHA'; // الساحة العامة: يدخلها أي أحد بس يكتب اسمه
+const MAIN = 'SMRA'; // السمرة العامة: يدخلها أي أحد بس يكتب اسمه
 function createRoom(code = roomCode()) {
   const room = { code, ver: 0, waiters: new Map(), pollAt: new Map(), hostId: null, players: new Map(), tokens: new Map(), clients: new Map(), game: null, touched: Date.now() };
   room.update = () => broadcast(room);
@@ -256,6 +256,6 @@ setInterval(() => {
 }, 10 * 60e3);
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`🎮 ساحة الألعاب شغالة: http://localhost:${PORT}`);
+  console.log(`🎮 سمرة شغالة: http://localhost:${PORT}`);
   console.log(`📱 للجوالات على نفس الشبكة: ${lanUrl()}`);
 });

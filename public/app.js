@@ -1,4 +1,4 @@
-﻿// الواجهة العامة: الدخول، الغرفة، قائمة الألعاب، القوانين
+// الواجهة العامة: الدخول، الغرفة، قائمة الألعاب، القوانين
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const GAME_UI = {}; // يتعبّى من games.js
@@ -20,7 +20,7 @@ async function boot() {
   $('name').value = localStorage.getItem('saha-name') || '';
   const urlRoom = new URLSearchParams(location.search).get('room');
   if (session && (!urlRoom || urlRoom === session.code)) return connect();
-  if (urlRoom) { $('joinCode').value = urlRoom; if (urlRoom !== 'SAHA') $('joinHint').innerHTML = `اكتب اسمك وادخل الغرفة <b class="code-inline">${esc(urlRoom)}</b>`; }
+  if (urlRoom) { $('joinCode').value = urlRoom; if (urlRoom !== 'SMRA') $('joinHint').innerHTML = `اكتب اسمك وادخل الغرفة <b class="code-inline">${esc(urlRoom)}</b>`; }
   $('name').focus();
 }
 const showCreate = () => {};
@@ -33,7 +33,7 @@ async function enter(url, extra) {
   catch (e) { toast(e.message); }
 }
 const createRoom = () => enter('/api/create', {});
-const joinRoom = () => enter('/api/join', { code: $('joinCode').value.trim().toUpperCase() || 'SAHA' });
+const joinRoom = () => enter('/api/join', { code: $('joinCode').value.trim().toUpperCase() || 'SMRA' });
 
 let pollGen = 0;
 const onState = (s) => { state = s; recvAt = Date.now(); render(); };
@@ -127,7 +127,7 @@ function kick(id) { if (confirm('تطرد هذا اللاعب؟')) send({ type: 
 function render() {
   $('home').classList.add('hidden'); $('room').classList.remove('hidden');
   const g = state.game && GAMES.find((x) => x.id === state.game.id);
-  $('roomTitle').textContent = g ? `${g.emoji} ${g.name}` : (state.code === 'SAHA' ? '🎲 الساحة العامة' : `🔒 الغرفة ${state.code}`);
+  $('roomTitle').textContent = g ? `${g.emoji} ${g.name}` : (state.code === 'SMRA' ? '🔥 السمرة العامة' : `🔒 الغرفة ${state.code}`);
   $('rulesBtn').classList.toggle('hidden', !g);
   $('hostBar').classList.toggle('hidden', !(g && state.me.isHost));
 
@@ -151,7 +151,7 @@ function render() {
 let lastKey = '';
 const buzz = (p) => { try { navigator.vibrate?.(p); } catch {} };
 function confetti() {
-  const colors = ['#fbeec6', '#d9b25f', '#a87b2d', '#f1d58e', '#fff8e6', '#c9a24a'];
+  const colors = ['#7a2a1e', '#c8743c', '#e0a95c', '#3d6f99', '#6f7c43', '#fbf5ea'];
   for (let i = 0; i < 90; i++) {
     const c = document.createElement('i'); c.className = 'confetti';
     c.style.cssText = `left:${Math.random() * 100}vw;background:${colors[i % 6]};animation-duration:${2 + Math.random() * 2}s;animation-delay:${Math.random() * .6}s;border-radius:${Math.random() < .5 ? '50%' : '2px'}`;

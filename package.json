@@ -1,7 +1,7 @@
 {
     "name":  "saha-games",
     "version":  "1.0.0",
-    "description":  "ساحة الألعاب — ألعاب جماعية من الجوال",
+    "description":  "سمرة — ألعاب جماعية من الجوال",
     "main":  "server.js",
     "scripts":  {
                     "start":  "node server.js"
