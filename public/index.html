@@ -41,18 +41,18 @@
   <div class="gal-dots" id="galDots"></div>
   <form class="box" onsubmit="event.preventDefault(); joinRoom()">
     <h2 class="welcome">حيّاك الله</h2>
-    <p class="mute center" style="margin:0 0 16px" id="joinHint">اكتب اسمك وادخل العب مع الموجودين</p>
+    <p class="mute center" style="margin:0 0 16px" id="joinHint">اكتب اسمك، تنفتح لك غرفة خاصة وتعزم ربعك</p>
     <input id="name" maxlength="16" placeholder="اسمك الكريم" autocomplete="off" enterkeyhint="go">
-    <button class="btn gold big" type="submit">ادخل المجلس</button>
+    <button class="btn gold big" type="submit" id="mainBtn">افتح مجلسك</button>
     <details class="more">
-      <summary>غرفة خاصة أو عندك كود؟</summary>
+      <summary>عندك كود غرفة ربعك؟</summary>
       <input id="joinCode" maxlength="4" placeholder="كود الغرفة (اختياري)" class="code-input" autocomplete="off">
-      <button class="btn big" type="button" onclick="createRoom()">🔒 سوّ غرفة خاصة لك ولربعك</button>
+      <button class="btn big" type="submit">ادخل غرفتهم</button>
     </details>
   </form>
   <div class="steps rise">
     <h3>كيف نلعب؟</h3>
-    <div class="step"><i>١</i><div><b>اكتب اسمك وادخل</b><small>بدون تسجيل ولا تحميل برنامج</small></div></div>
+    <div class="step"><i>١</i><div><b>اكتب اسمك وافتح مجلسك</b><small>غرفة خاصة لك ولربعك بس</small></div></div>
     <div class="step"><i>٢</i><div><b>ربعك يمسحون الباركود</b><small>كل واحد يلعب من جواله</small></div></div>
     <div class="step"><i>٣</i><div><b>اختاروا لعبة وابدأوا</b><small>القانون مكتوب، والسيرفر يمنع الغش</small></div></div>
   </div>

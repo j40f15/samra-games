@@ -19,8 +19,9 @@ async function boot() {
   renderGallery(); liveStats();
   $('name').value = localStorage.getItem('saha-name') || '';
   const urlRoom = new URLSearchParams(location.search).get('room');
+  if (session && session.code === 'SMRA') { session = null; localStorage.removeItem('saha'); }
   if (session && (!urlRoom || urlRoom === session.code)) return connect();
-  if (urlRoom) { $('joinCode').value = urlRoom; if (urlRoom !== 'SMRA') $('joinHint').innerHTML = `اكتب اسمك وادخل الغرفة <b class="code-inline">${esc(urlRoom)}</b>`; }
+  if (urlRoom) { $('joinCode').value = urlRoom; $('joinHint').innerHTML = `ربعك عازمينك، اكتب اسمك وادخل الغرفة <b class="code-inline">${esc(urlRoom)}</b>`; $('mainBtn').textContent = 'ادخل مع ربعك'; }
   $('name').focus();
 }
 const showCreate = () => {};
@@ -33,7 +34,7 @@ async function enter(url, extra) {
   catch (e) { toast(e.message); }
 }
 const createRoom = () => enter('/api/create', {});
-const joinRoom = () => enter('/api/join', { code: $('joinCode').value.trim().toUpperCase() || 'SMRA' });
+const joinRoom = () => { const code = $('joinCode').value.trim().toUpperCase(); return code ? enter('/api/join', { code }) : createRoom(); };
 
 let pollGen = 0;
 const onState = (s) => { state = s; recvAt = Date.now(); render(); };
@@ -127,7 +128,7 @@ function kick(id) { if (confirm('تطرد هذا اللاعب؟')) send({ type: 
 function render() {
   $('home').classList.add('hidden'); $('room').classList.remove('hidden');
   const g = state.game && GAMES.find((x) => x.id === state.game.id);
-  $('roomTitle').innerHTML = g ? `${gameIcon(g.id, 'inline')} ${esc(g.name)}` : (state.code === 'SMRA' ? '🔥 السمرة العامة' : `🔒 الغرفة ${esc(state.code)}`);
+  $('roomTitle').innerHTML = g ? `${gameIcon(g.id, 'inline')} ${esc(g.name)}` : `🔒 الغرفة ${esc(state.code)}`;
   $('rulesBtn').classList.toggle('hidden', !g);
   $('hostBar').classList.toggle('hidden', !(g && state.me.isHost));
 

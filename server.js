@@ -28,7 +28,6 @@ function lanUrl() {
 }
 
 // ---------- الغرف ----------
-const MAIN = 'SMRA'; // السمرة العامة: يدخلها أي أحد بس يكتب اسمه
 function createRoom(code = roomCode()) {
   const room = { code, ver: 0, waiters: new Map(), pollAt: new Map(), hostId: null, players: new Map(), tokens: new Map(), clients: new Map(), game: null, touched: Date.now() };
   room.update = () => broadcast(room);
@@ -159,7 +158,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/stats') {
       let online = 0, playing = 0; const faces = [];
       for (const room of rooms.values()) {
-        for (const p of room.players.values()) if (isOn(room, p.id)) { online++; if (room.code === MAIN && faces.length < 5) faces.push(p.name); }
+        for (const p of room.players.values()) if (isOn(room, p.id)) { online++;  }
         if (room.game) playing++;
       }
       return json(res, 200, { online, playing, faces });
@@ -181,8 +180,8 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'POST' && url.pathname === '/api/join') {
       const { name, code } = await readBody(req);
-      const wanted = String(code || MAIN).toUpperCase().trim();
-      if (wanted === MAIN && !rooms.has(MAIN)) createRoom(MAIN);
+      const wanted = String(code || '').toUpperCase().trim();
+      if (!wanted) return json(res, 400, { error: 'اكتب كود الغرفة' });
       const room = rooms.get(wanted);
       if (room) pruneGone(room);
       if (!room) return json(res, 404, { error: 'الغرفة غير موجودة' });
