@@ -228,10 +228,10 @@ function recapCanvas(r) {
   const H = 360 + Math.max(rows, 1) * 150 + (mis ? 90 + mis * 58 : 0) + 120;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d');
-  const g = x.createRadialGradient(W / 2, 0, 50, W / 2, H / 2, H); g.addColorStop(0, '#3a1f5c'); g.addColorStop(1, '#120a1c');
+  const g = x.createRadialGradient(W / 2, 0, 50, W / 2, H / 2, H); g.addColorStop(0, '#3a1f5c'); g.addColorStop(1, '#140a0c');
   x.fillStyle = g; x.fillRect(0, 0, W, H);
   x.direction = 'rtl'; x.textAlign = 'center';
-  x.fillStyle = '#ffd34d'; x.font = '96px Lalezar, Tajawal, sans-serif'; x.fillText('سمرة', W / 2, 130);
+  x.fillStyle = '#f2c46b'; x.font = '96px Lalezar, Tajawal, sans-serif'; x.fillText('سمرة', W / 2, 130);
   x.fillStyle = '#fff'; x.font = 'bold 54px Tajawal, sans-serif'; x.fillText('🌙 ملخص السهرة', W / 2, 220);
   x.fillStyle = '#bba9d6'; x.font = '34px Tajawal, sans-serif'; x.fillText(`${r.games} ألعاب · ${new Date().toLocaleDateString('ar-SA')}`, W / 2, 280);
   let y = 340;
@@ -244,7 +244,7 @@ function recapCanvas(r) {
     x.textAlign = 'center'; y += 150;
   }
   if (mis) {
-    x.fillStyle = '#ffd34d'; x.font = 'bold 40px Tajawal, sans-serif'; x.fillText('🤫 المهمات السرية', W / 2, y + 50); y += 90;
+    x.fillStyle = '#f2c46b'; x.font = 'bold 40px Tajawal, sans-serif'; x.fillText('🤫 المهمات السرية', W / 2, y + 50); y += 90;
     x.textAlign = 'right'; x.font = '30px Tajawal, sans-serif';
     for (const m of r.missions) { x.fillStyle = m.done ? '#7be495' : '#ff8a8a'; x.fillText(`${m.done ? '✅' : '❌'} ${m.who}: ${m.text}`.slice(0, 60), W - 80, y + 30); y += 58; }
     x.textAlign = 'center';
@@ -319,7 +319,8 @@ function confetti() {
     document.body.appendChild(c); setTimeout(() => c.remove(), 5000);
   }
 }
-const avColor = (s) => `hsl(${[...s].reduce((a, ch) => a + ch.charCodeAt(0) * 7, 0) % 360} 70% 50%)`;
+const AV_COLORS = ['#a8322a', '#c8743c', '#b8892f', '#5f6b3a', '#2f7f7a', '#2f5a7e', '#6e3b5a', '#8a5a3c'];
+const avColor = (s) => AV_COLORS[[...s].reduce((a, ch) => a + ch.charCodeAt(0) * 7, 0) % AV_COLORS.length];
 
 // عداد الوقت للمسابقة
 setInterval(() => {

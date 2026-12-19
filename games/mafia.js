@@ -3,9 +3,9 @@ const { shuffle, pick, present, plurality } = require('./util');
 
 const ROLE = {
   mafia: { name: 'مافيا', emoji: '🔪', night: 'اختر ضحية الليلة' },
-  doctor: { name: 'مافيا', emoji: '💉', night: 'اختر شخص تحميه الليلة (تقدر تحمي نفسك)' },
-  detective: { name: 'مافيا', emoji: '🔍', night: 'اختر شخص تحقق فيه' },
-  citizen: { name: 'مافيا', emoji: '🙂', night: 'اختر شخص تشك فيه' },
+  doctor: { name: 'الطبيب', emoji: '💉', night: 'اختر شخص تحميه الليلة (تقدر تحمي نفسك)' },
+  detective: { name: 'المحقق', emoji: '🔍', night: 'اختر شخص تحقق فيه' },
+  citizen: { name: 'مواطن', emoji: '🙂', night: 'اختر شخص تشك فيه' },
 };
 
 function deal(room, s) {
