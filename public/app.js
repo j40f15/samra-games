@@ -38,7 +38,8 @@ const createRoom = () => enter('/api/create', {});
 const joinRoom = () => { const code = $('joinCode').value.trim().toUpperCase(); return code ? enter('/api/join', { code }) : createRoom(); };
 
 let pollGen = 0;
-const onState = (s) => { state = s; recvAt = Date.now(); render(); showReacts(s.reacts || []); renderChat(); };
+const onState = (s) => { state = s; recvAt = Date.now(); render(); showReacts(s.reacts || []); renderChat(); checkRecap(); };
+setInterval(() => { const t = document.querySelector('.pen-t'), p = state?.night?.penalty; if (t && p && p.pick == null) t.textContent = Math.max(0, p.left - Math.floor((Date.now() - recvAt) / 1000)) + 'ث'; }, 1000);
 
 function connect() {
   if (es) es.close();
@@ -115,6 +116,7 @@ function lobbyHtml() {
       <span class="av" style="background:${avColor(p.name)}">${esc([...p.name][0])}</span>${p.id === state.hostId ? '👑' : ''} ${esc(p.name)}${p.bot ? ' <span class="bot-tag" title="بوت">🤖</span>' : ''} <span class="pts">${p.score}</span>
       ${me.isHost && p.id !== me.id ? `<span class="x" title="خلّه صاحب الغرفة" onclick="giveHost('${p.id}')">👑</span><span class="x" title="طرد" onclick="kick('${p.id}')">✕</span>` : ''}</span>`).join('')}
   </div></div>
+  ${nightHtml()}
   ${podiumHtml()}
   ${me.isHost ? `<div class="card host-tools"><h3>⚙️ تحكم صاحب الغرفة</h3><div class="row">
     <button class="btn small ${state.locked ? 'gold' : ''}" onclick="send({type:'lock',on:${!state.locked}})">${state.locked ? '🔒 الغرفة مقفلة — افتحها' : '🔓 اقفل الغرفة على اللي فيها'}</button>
@@ -176,6 +178,87 @@ function openChamps() {
   const list = ranked();
   $('modalBody').innerHTML = `<h2>🏆 أبطال السهرة</h2>${list.some((p) => p.score) ? `<ol class="rank">${list.map((p, i) => `<li><span>${['🥇', '🥈', '🥉'][i] || i + 1 + '.'} ${esc(p.name)}</span><b>${p.score}</b></li>`).join('')}</ol>` : '<p class="mute center">ما أحد جاب نقاط للحين… العبوا! 🎮</p>'}`;
   $('modal').classList.remove('hidden');
+}
+
+// ---------- السهرة: مهمة سرية، ثار، حكم الخاسر، ملخص ----------
+let missionShown = false, seenRecap = null;
+const nact = (a) => send({ type: 'night', a });
+function nightHtml() {
+  const n = state.night; if (!n) return '';
+  const pen = n.penalty, m = n.mission, f = n.feud, fw = n.feudWon;
+  let h = '';
+  if (pen) {
+    const loser = pen.loser === state.me.id;
+    h += `<div class="card night-pen"><h3>⚖️ حكم الخاسر: ${pname(pen.loser)}</h3>${pen.pick != null
+      ? `<p class="pen-final">«${esc(pen.opts[pen.pick])}»</p><p class="mute center">الربع حكموا… نفّذ يا ${pname(pen.loser)} 😄</p>
+         ${isHost() || loser ? `<button class="btn small" onclick="nact({type:'pdone'})">✅ نفّذ الحكم</button>` : ''}`
+      : `<p class="mute">${loser ? 'الربع يصوتون على حكمك الحين… 😬' : 'صوّت على الحكم اللي ينفذه:'} <b class="pen-t">${pen.left}ث</b></p>
+         <div class="pen-opts">${pen.opts.map((o, i) => `<button class="pen-o ${pen.mine === i ? 'on' : ''}" ${loser ? 'disabled' : ''} onclick="nact({type:'pvote',i:${i}})"><span>${esc(o)}</span><b>${pen.counts[i]}</b></button>`).join('')}</div>`}</div>`;
+  }
+  if (fw) h += `<div class="card night-feud won">🗡️ ${pname(fw.avenger)} خذ ثاره من ${pname(fw.target)}! <b>+3</b></div>`;
+  if (f) h += `<div class="card night-feud">⚔️ <b>ثار مفتوح:</b> ${pname(f.avenger)} يبي ثاره من ${pname(f.target)}${f.times > 1 ? ` (غلبه ${f.times} مرات)` : ''} — إذا غلبه اللعبة الجاية ياخذ <b>+3</b></div>`;
+  if (m) h += `<div class="card night-mission ${m.done ? 'done' : ''}"><h3>🤫 مهمتك السرية للسهرة</h3>
+    ${missionShown ? `<p class="mis-t">${esc(m.text)}</p><div class="mis-bar"><i style="width:${(m.have / m.need) * 100}%"></i></div>
+      <small class="mute">${m.done ? 'خلصتها! +5 نقاط 🎉 لا تقول لأحد' : `${m.have}/${m.need} · تنكشف المهمات بآخر السهرة`}</small>
+      <button class="btn small ghost" onclick="missionShown=false;render()">🙈 خبّها</button>`
+    : `<button class="btn small gold" onclick="missionShown=true;render()">👀 شوف مهمتك (لا أحد يشوف شاشتك)</button>`}</div>`;
+  else h += '<p class="mute center night-hint">🤫 أول ما تبدون لعبة، كل واحد ياخذ مهمة سرية للسهرة كلها</p>';
+  if (isHost()) h += `<div class="center"><button class="btn small gold" onclick="if(confirm('تختمون السهرة وتشوفون الملخص؟'))nact({type:'recap'})">🌙 اختم السهرة وشوف الملخص</button></div>`;
+  return h;
+}
+function checkRecap() {
+  const r = state.night?.recap;
+  if (seenRecap === null) { seenRecap = r?.n || 0; return; } // لا نعيد القديم بعد الدخول
+  if (r && r.n !== seenRecap) { seenRecap = r.n; openRecap(r); confetti(); }
+}
+function openRecap(r = state.night?.recap) {
+  if (!r) return;
+  $('modalBody').innerHTML = `<div class="recap"><h2>🌙 ملخص السهرة</h2><p class="mute center">${r.games} ${r.games === 1 ? 'لعبة' : 'ألعاب'} · الغرفة ${esc(state.code)}</p>
+    <div class="rc-titles">${r.titles.length ? r.titles.map((t) => `<div class="rc-t"><span>${t.e}</span><div><small>${esc(t.t)}</small><b>${esc(t.who)}</b><i>${esc(t.why)}</i></div></div>`).join('') : '<p class="mute center">العبوا أكثر عشان تطلع الألقاب 😄</p>'}</div>
+    ${r.missions.length ? `<h3>🤫 المهمات السرية انكشفت</h3><ul class="rc-mis">${r.missions.map((m) => `<li class="${m.done ? 'ok' : ''}"><b>${esc(m.who)}</b>: ${esc(m.text)} ${m.done ? '✅' : '❌'}</li>`).join('')}</ul>` : ''}
+    <button class="btn gold big" onclick="shareRecap()">📸 احفظها صورة وشاركها</button></div>`;
+  $('modal').classList.remove('hidden');
+}
+function recapCanvas(r) {
+  const W = 1080, rows = r.titles.length, mis = r.missions.length;
+  const H = 360 + Math.max(rows, 1) * 150 + (mis ? 90 + mis * 58 : 0) + 120;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  const g = x.createRadialGradient(W / 2, 0, 50, W / 2, H / 2, H); g.addColorStop(0, '#3a1f5c'); g.addColorStop(1, '#120a1c');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.direction = 'rtl'; x.textAlign = 'center';
+  x.fillStyle = '#ffd34d'; x.font = '96px Lalezar, Tajawal, sans-serif'; x.fillText('سمرة', W / 2, 130);
+  x.fillStyle = '#fff'; x.font = 'bold 54px Tajawal, sans-serif'; x.fillText('🌙 ملخص السهرة', W / 2, 220);
+  x.fillStyle = '#bba9d6'; x.font = '34px Tajawal, sans-serif'; x.fillText(`${r.games} ألعاب · ${new Date().toLocaleDateString('ar-SA')}`, W / 2, 280);
+  let y = 340;
+  for (const t of r.titles) {
+    x.fillStyle = 'rgba(255,255,255,.08)'; x.beginPath(); x.roundRect(60, y, W - 120, 130, 28); x.fill();
+    x.textAlign = 'right'; x.font = '64px sans-serif'; x.fillText(t.e, W - 90, y + 88);
+    x.fillStyle = '#ffb84d'; x.font = 'bold 32px Tajawal, sans-serif'; x.fillText(t.t, W - 200, y + 48);
+    x.fillStyle = '#fff'; x.font = 'bold 44px Tajawal, sans-serif'; x.fillText(t.who, W - 200, y + 100);
+    x.textAlign = 'left'; x.fillStyle = '#bba9d6'; x.font = '30px Tajawal, sans-serif'; x.fillText(t.why, 100, y + 80);
+    x.textAlign = 'center'; y += 150;
+  }
+  if (mis) {
+    x.fillStyle = '#ffd34d'; x.font = 'bold 40px Tajawal, sans-serif'; x.fillText('🤫 المهمات السرية', W / 2, y + 50); y += 90;
+    x.textAlign = 'right'; x.font = '30px Tajawal, sans-serif';
+    for (const m of r.missions) { x.fillStyle = m.done ? '#7be495' : '#ff8a8a'; x.fillText(`${m.done ? '✅' : '❌'} ${m.who}: ${m.text}`.slice(0, 60), W - 80, y + 30); y += 58; }
+    x.textAlign = 'center';
+  }
+  x.fillStyle = '#8f7fb0'; x.font = '30px Tajawal, sans-serif'; x.fillText(location.host, W / 2, H - 50);
+  return c;
+}
+async function shareRecap() {
+  const r = state.night?.recap; if (!r) return;
+  try { await document.fonts?.ready; } catch {}
+  const blob = await new Promise((ok) => recapCanvas(r).toBlob(ok, 'image/png'));
+  if (!blob) return toast('ما قدرت أسوي الصورة');
+  const file = new File([blob], 'samra-night.png', { type: 'image/png' });
+  try {
+    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: 'ملخص السهرة — سمرة' }); return; }
+  } catch (e) { if (e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'samra-night.png'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast('انحفظت الصورة 📸');
 }
 
 // ---------- التفاعلات ----------

@@ -13,6 +13,7 @@ const GAMES = Object.fromEntries(
 );
 const rooms = new Map();
 const BOTS = require('./games/bots');
+const NIGHT = require('./night');
 
 const rand = (n) => crypto.randomBytes(n).toString('hex');
 function roomCode() {
@@ -33,6 +34,7 @@ function createRoom(code = roomCode()) {
   const room = { code, ver: 0, waiters: new Map(), pollAt: new Map(), hostId: null, players: new Map(), tokens: new Map(), clients: new Map(), game: null, touched: Date.now(), locked: false, lastGame: null, reacts: [], reactN: 0, chat: [], chatN: 0 };
   room.update = () => broadcast(room);
   room.addScore = (id, n) => { const p = room.players.get(id); if (p) p.score += n; };
+  NIGHT.reset(room);
   rooms.set(room.code, room);
   return room;
 }
@@ -86,6 +88,7 @@ function viewFor(room, id) {
     v: room.ver,
     locked: room.locked,
     lastGame: room.lastGame,
+    night: me ? NIGHT.view(room, me) : null,
     reacts: room.reacts.filter((r) => Date.now() - r.t < 4000).map(({ n, by, e }) => ({ n, by, e })),
     game: G ? { id: room.game.id, view: G.view(room, room.game.s, me) } : null,
   };
@@ -124,9 +127,10 @@ function coreAction(room, p, a) {
       if (!G) return 'لعبة غير معروفة';
       if (room.players.size < G.min) return `هذي اللعبة تحتاج ${G.min} لاعبين على الأقل`;
       if (room.players.size > G.max) return `هذي اللعبة لحد ${G.max} لاعب`;
-      if (room.game) GAMES[room.game.id].stop?.(room.game.s);
+      if (room.game) { GAMES[room.game.id].stop?.(room.game.s); NIGHT.onGameStop(room); }
       room.game = { id: a.game, s: G.start(room) };
       room.lastGame = a.game;
+      NIGHT.onGameStart(room);
       return;
     }
     case 'restart': { // نفس اللعبة من جديد
@@ -141,6 +145,7 @@ function coreAction(room, p, a) {
     case 'resetScores':
       if (!isHost) return 'بس صاحب الغرفة';
       for (const x of room.players.values()) x.score = 0;
+      NIGHT.reset(room);
       return;
     case 'giveHost':
       if (!isHost) return 'بس صاحب الغرفة';
@@ -152,6 +157,7 @@ function coreAction(room, p, a) {
       p.reactAt = Date.now();
       room.reacts.push({ n: ++room.reactN, by: p.id, e: a.e, t: Date.now() });
       if (room.reacts.length > 12) room.reacts.shift();
+      NIGHT.onReact(room, p, a.e);
       return;
     }
     case 'addBot': {
@@ -178,11 +184,12 @@ function coreAction(room, p, a) {
       p.chatAt = Date.now();
       room.chat.push({ n: ++room.chatN, by: p.id, text, t: Date.now() });
       if (room.chat.length > 40) room.chat.shift();
+      NIGHT.onChat(room, p, text);
       return;
     }
     case 'end': {
       if (!isHost) return 'بس صاحب الغرفة يقدر ينهي اللعبة';
-      if (room.game) GAMES[room.game.id].stop?.(room.game.s);
+      if (room.game) { GAMES[room.game.id].stop?.(room.game.s); NIGHT.onGameStop(room); }
       room.game = null;
       return;
     }
@@ -190,6 +197,7 @@ function coreAction(room, p, a) {
       if (!room.game) return 'ما فيه لعبة شغالة';
       return GAMES[room.game.id].action(room, room.game.s, p, a.a || {}, isHost);
     }
+    case 'night': return NIGHT.action(room, p, a.a || {}, isHost);
     default: return 'أمر غير معروف';
   }
 }

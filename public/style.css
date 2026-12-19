@@ -494,3 +494,33 @@ body:has(#home:not(.hidden)) { background:radial-gradient(90% 60% at 50% 0%, col
 .pc-play svg { width:22px; height:22px; vertical-align:-5px; margin-inline-end:6px; }
 .pc-title { white-space:nowrap; }
 @media (min-width:1000px) { .pc-title { font-size:44px; } }
+
+/* ---------- السهرة ---------- */
+.night-mission{border:2px dashed color-mix(in srgb,var(--brand) 60%,transparent);text-align:center}
+.night-mission.done{border-style:solid;border-color:#3fbf6a}
+.mis-t{font-size:1.15rem;font-weight:800;margin:.4rem 0}
+.mis-bar{height:8px;border-radius:9px;background:rgba(127,127,127,.25);overflow:hidden;margin:.5rem 0}
+.mis-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--brand),#ffd34d);transition:width .4s}
+.night-mission .btn{margin-top:.5rem}
+.night-hint{font-size:.9rem}
+.night-feud{background:linear-gradient(135deg,#5b1020,#2a0a14);color:#fff;font-weight:600;line-height:1.7}
+.night-feud.won{background:linear-gradient(135deg,#1f5f35,#0d2a18)}
+.night-pen{border:2px solid #ff9a3d}
+.pen-t{color:#ff9a3d}
+.pen-opts{display:grid;gap:.5rem}
+.pen-o{display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:.75rem 1rem;border-radius:14px;border:2px solid rgba(127,127,127,.3);background:transparent;color:inherit;font:inherit;text-align:start;cursor:pointer}
+.pen-o.on{border-color:#ff9a3d;background:rgba(255,154,61,.15)}
+.pen-o:disabled{opacity:.7;cursor:default}
+.pen-o b{min-width:1.8rem;text-align:center;background:rgba(127,127,127,.2);border-radius:9px}
+.pen-final{font-size:1.3rem;font-weight:800;text-align:center;color:#ff9a3d}
+.recap h2,.recap h3{text-align:center}
+.rc-titles{display:grid;gap:.6rem;margin:1rem 0}
+.rc-t{display:flex;align-items:center;gap:.8rem;padding:.7rem 1rem;border-radius:16px;background:rgba(127,127,127,.12)}
+.rc-t>span{font-size:2.2rem}
+.rc-t div{display:flex;flex-direction:column}
+.rc-t small{color:var(--brand);font-weight:700}
+.rc-t b{font-size:1.2rem}
+.rc-t i{font-style:normal;opacity:.7;font-size:.85rem}
+.rc-mis{list-style:none;padding:0;display:grid;gap:.35rem;margin-bottom:1rem}
+.rc-mis li{padding:.5rem .8rem;border-radius:12px;background:rgba(255,80,80,.1)}
+.rc-mis li.ok{background:rgba(63,191,106,.15)}
