@@ -49,12 +49,16 @@ const ART = {
     <g transform="translate(176 104) rotate(-32)"><rect x="-44" y="-18" width="88" height="36" rx="10" fill="${W}.95)"/><rect x="-44" y="-18" width="16" height="36" rx="5" fill="currentColor"/><rect x="28" y="-18" width="16" height="36" rx="5" fill="currentColor"/><rect x="-6" y="18" width="12" height="78" rx="6" fill="${W}.95)"/></g>
     <path d="M118 150 l-14 -12 M126 140 l-6 -16 M200 152 l16 -8" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>`,
 
-  // زور: عين كبيرة نصها مغطى بيد
-  witness: `<g transform="translate(160 100)"><path d="M-110 0 C-70 -60 70 -60 110 0 C70 60 -70 60 -110 0Z" fill="${W}.95)"/>
-      <circle r="38" fill="var(--c2)"/><circle r="17" fill="${K}.85)"/><circle cx="-12" cy="-14" r="8" fill="${W}.9)"/>
-      <path d="M8 -70 C40 -74 60 -56 64 -30 L70 64 C40 70 20 66 8 56Z" fill="currentColor"/>
-      <path d="M22 -66 V-20 M38 -68 V-18 M54 -60 V-16" stroke="${K}.18)" stroke-width="5" stroke-linecap="round"/></g>`,
-
+  // زور: عيون تطالع فيك من بين شرايح الستارة
+  witness: `<rect x="40" y="16" width="240" height="168" rx="10" fill="#1d1020"/>
+    <g fill="currentColor">${[16, 40, 64, 146, 170].map((y) => `<rect x="40" y="${y}" width="240" height="16" rx="3"/>`).join('')}
+      <path d="M40 88 H280 V94 C232 104 206 104 160 96 C114 104 88 104 40 94Z"/><path d="M40 146 H280 V138 C232 128 206 128 160 136 C114 128 88 128 40 138Z"/></g>
+    <g stroke="${K}.25)" stroke-width="2">${[24, 48, 72, 154, 178].map((y) => `<path d="M40 ${y} H280"/>`).join('')}</g>
+    <path d="M104 16 V184 M216 16 V184" stroke="${K}.35)" stroke-width="2"/>
+    <g><ellipse cx="128" cy="116" rx="22" ry="11" fill="#fff"/><circle cx="128" cy="116" r="8" fill="#1a0f0a"/><circle cx="125" cy="113" r="2.4" fill="#fff"/>
+      <ellipse cx="192" cy="116" rx="22" ry="11" fill="#fff"/><circle cx="192" cy="116" r="8" fill="#1a0f0a"/><circle cx="189" cy="113" r="2.4" fill="#fff"/>
+      <path d="M106 102 Q128 96 150 104 M170 104 Q192 96 214 102" stroke="currentColor" stroke-width="4" fill="none" stroke-linecap="round"/></g>
+    <rect x="34" y="8" width="252" height="10" rx="5" fill="currentColor"/><path d="M270 18 V60" stroke="currentColor" stroke-width="3"/><circle cx="270" cy="64" r="5" fill="currentColor"/>`,
   // بورصة: شموع صاعدة ونازلة وسهم
   stocks: `<path d="M20 170 H300" stroke="${W}.35)" stroke-width="4"/>
     ${[[50, 120, 30, 0], [90, 96, 40, 1], [130, 110, 34, 0], [170, 70, 52, 1], [210, 84, 40, 0], [250, 44, 60, 1]].map(([x, y, h, up]) => `<path d="M${x} ${y - 14} V${y + h + 14}" stroke="${W}.7)" stroke-width="3"/><rect x="${x - 12}" y="${y}" width="24" height="${h}" rx="4" fill="${up ? 'currentColor' : W + '.85)'}"/>`).join('')}
@@ -66,13 +70,15 @@ const ART = {
     <path d="M118 70 C140 30 180 30 202 70" fill="none" stroke="currentColor" stroke-width="5" stroke-dasharray="2 10" stroke-linecap="round"/>
     <g transform="translate(160 54)"><circle r="20" fill="currentColor"/><path d="M-7 -4 a7 7 0 1 1 10 6 c-2 1 -3 2 -3 5" fill="none" stroke="var(--c2)" stroke-width="4" stroke-linecap="round"/></g>`,
 
-  // الصندوق: صندوق أسود مضيء من الشقوق وأقفال
-  box: `<g transform="translate(160 104)"><path d="M0 -70 L78 -34 V38 L0 76 L-78 38 V-34Z" fill="${K}.8)"/>
-      <path d="M-78 -34 L0 2 L78 -34 M0 2 V76" stroke="currentColor" stroke-width="4" fill="none"/>
-      <path d="M0 -70 L78 -34 L0 2 L-78 -34Z" fill="${K}.55)"/>
-      <g transform="translate(-38 30)"><rect x="-13" y="-6" width="26" height="22" rx="4" fill="currentColor"/><path d="M-8 -6 V-14 a8 8 0 0 1 16 0 V-6" fill="none" stroke="currentColor" stroke-width="4"/></g></g>
-    ${[[50, 50, 30], [262, 60, 38], [276, 150, 24], [40, 150, 26]].map(([x, y, s]) => `<text x="${x}" y="${y}" font-size="${s}" font-weight="900" fill="${W}.4)" text-anchor="middle" font-family="Tajawal,sans-serif">؟</text>`).join('')}`,
-};
+  // صندوق: صندوق كنز خشبي غطاه منفتح شوي والنور طالع منه
+  box: `${[[-46, -4], [-16, 6], [16, 6], [46, -4]].map(([x, r]) => `<path d="M${160 + x * .5} 84 L${160 + x * 1.6} 10 L${160 + x * 1.6 + 26} 10Z" fill="currentColor" opacity=".22" transform="rotate(${r} 160 84)"/>`).join('')}
+    <path d="M94 96 H226 V92 L224 86 H96 L94 92Z" fill="currentColor"/>
+    <rect x="94" y="98" width="132" height="76" rx="8" fill="#7a4521"/>
+    <path d="M94 124 H226 M94 150 H226" stroke="${K}.28)" stroke-width="3"/>
+    <rect x="112" y="98" width="12" height="76" fill="currentColor" opacity=".9"/><rect x="196" y="98" width="12" height="76" fill="currentColor" opacity=".9"/>
+    <g transform="translate(160 132)"><rect x="-14" y="-6" width="28" height="24" rx="5" fill="currentColor"/><path d="M-8 -6 V-13 a8 8 0 0 1 16 0 V-6" fill="none" stroke="currentColor" stroke-width="4"/><circle cy="5" r="3.5" fill="#3a2010"/></g>
+    <g transform="rotate(-9 94 82)"><path d="M92 84 V66 C92 42 228 42 228 66 V84Z" fill="#8f5530"/><path d="M92 70 C110 64 210 64 228 70" stroke="${K}.25)" stroke-width="3" fill="none"/><rect x="112" y="47" width="12" height="37" fill="currentColor" opacity=".9"/><rect x="196" y="47" width="12" height="37" fill="currentColor" opacity=".9"/></g>
+    ${[[110, 34, 26, -12], [214, 26, 32, 10], [262, 92, 22, 14], [56, 104, 20, -10]].map(([x, y, s, r]) => `<text x="${x}" y="${y}" font-size="${s}" font-weight="900" fill="currentColor" opacity=".7" text-anchor="middle" transform="rotate(${r} ${x} ${y})" font-family="Tajawal,sans-serif">؟</text>`).join('')}`,};
 
 function gameArt(id, cls = '') {
   return `<svg class="ga ${cls}" viewBox="0 0 320 200" aria-hidden="true">${ART[id] || ''}</svg>`;

@@ -17,7 +17,7 @@ async function post(url, body) {
 async function boot() {
   [GAMES, { lanUrl }] = await Promise.all([fetch('/api/games').then((r) => r.json()), fetch('/api/info').then((r) => r.json())]);
   renderGallery(); reveal();
-  $('gamesCount').textContent = `${GAMES.length} لعبة جماعية من تأليفنا — اضغط أي وحدة وشف قانونها`;
+  $('gamesCount').textContent = `${GAMES.length} لعبة تولّع السهرة — اختاروا وحدة وابدأوا`;
   $('name').value = localStorage.getItem('saha-name') || '';
   const tvCode = new URLSearchParams(location.search).get('tv');
   if (tvCode) return tvConnect(tvCode);
