@@ -138,7 +138,7 @@ function lobbyHtml() {
   <div class="card"><h3>🎮 اختاروا لعبة</h3>
     ${me.isHost ? '' : '<p class="mute">صاحب الغرفة 👑 هو اللي يبدأ اللعبة. تقدر تقرأ القوانين الحين.</p>'}
     <div class="games">${GAMES.map((g) => { const need = g.min - state.players.length; return `<div class="game g-${g.id}">
-      <span class="emoji">${gameIcon(g.id)}</span>
+      <span class="art" aria-hidden="true">${gameArt(g.id)}</span>
       <div class="info"><b>${esc(g.name)}</b><small>${esc(g.desc)}</small><span class="meta">${g.min}–${g.max} لاعبين</span></div>
       <div class="acts"><button class="btn small ghost" onclick="openRules('${g.id}')">القانون</button>
       ${me.isHost ? (need > 0 ? `<button class="btn small need" onclick="send({type:'addBot'})" title="ضيف بوت">ناقص ${need} · 🤖</button>` : `<button class="btn small go" onclick="send({type:'start',game:'${g.id}'})">ابدأ</button>`) : ''}</div>
