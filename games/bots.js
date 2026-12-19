@@ -5,6 +5,8 @@ const brain = require('./brain');
 const QUIZ = require('./quiz').Q;
 const FIB = require('./fibbage').Q;
 const THINGS = require('./box').THINGS;
+const CLUES = require('./clues-codenames');
+const clueList = (word) => { const k = norm(word); const e = Object.entries(CLUES).find(([c]) => norm(c) === k); return e ? e[1].map(norm) : null; };
 
 const NAMES = ['سلطان', 'جود', 'تركي', 'لمى', 'مشاري', 'دانة', 'نايف', 'رهف', 'بندر', 'غلا', 'عبدالعزيز', 'شهد'];
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -187,11 +189,20 @@ P.codenames = (c) => {
   if (v.me.role === 'leader' && !v.clue) {
     const mine = open.filter((x) => x.team === myTeam);
     const bad = open.filter((x) => x.team !== myTeam);
-    const byL = {};
-    for (const x of mine) (byL[firstL(x.w)] ||= []).push(x);
-    const best = Object.entries(byL).filter(([l]) => !bad.some((b) => b.team === 'bomb' && firstL(b.w) === l))
-      .sort((a, b) => (b[1].length - bad.filter((x) => firstL(x.w) === b[0]).length) - (a[1].length - bad.filter((x) => firstL(x.w) === a[0]).length))[0];
-    const fb = best ? { a: { type: 'clue', word: `حرف-${best[0]}`, count: Math.min(3, best[1].length) } } : null;
+    const onBoard = new Set(v.cards.map((x) => norm(x.w)));
+    let best = null;
+    for (const [clue, list] of Object.entries(CLUES)) {
+      if (onBoard.has(norm(clue))) continue;
+      const set = new Set(list.map(norm));
+      const hits = open.filter((x) => set.has(norm(x.w)));
+      if (hits.some((x) => x.team === 'bomb')) continue;
+      const good = hits.filter((x) => x.team === myTeam).length;
+      if (!good) continue;
+      const opp = hits.filter((x) => x.team !== myTeam && x.team !== 'neutral').length;
+      const score = good * 2 - opp * 3 - (hits.length - good - opp) + Math.random() * 0.5;
+      if (!best || score > best.score) best = { clue, good, opp, score };
+    }
+    const fb = best ? { a: { type: 'clue', word: best.clue, count: best.opp ? 1 : Math.min(3, best.good) } } : null;
     return { ...fb, ai: { task: `أنت قائد الفريق ${myTeam === 'red' ? 'الأحمر' : 'الأزرق'}. كلماتك: ${mine.map((x) => x.w).join('، ')}. القنبلة: ${bad.filter((x) => x.team === 'bomb').map((x) => x.w).join('')}. كلمات الخصم: ${bad.filter((x) => x.team !== 'bomb' && x.team !== 'neutral').map((x) => x.w).join('، ')}. المحايد: ${bad.filter((x) => x.team === 'neutral').map((x) => x.w).join('، ')}.
 أعط تلميح كلمة وحدة بدون مسافات (مو من كلمات اللوحة) يربط ٢ أو ٣ من كلماتك وبعيد عن القنبلة والخصم. رجّع {"word":"...","count":N}`,
       parse: (o) => { const w = String(o.word || '').trim(); const n = parseInt(o.count, 10); return w && !/\s/.test(w) && !v.cards.some((x) => norm(x.w) === norm(w)) && n >= 1 && n <= 4 ? { a: { type: 'clue', word: w.slice(0, 30), count: n } } : null; } },
@@ -204,9 +215,9 @@ P.codenames = (c) => {
     if (humanAgents && now() - m.keyAt < 25e3) return null;
     const st = m.step; st.g ||= 0;
     if (st.g >= v.clue.count) return { a: { type: 'endTurn' } };
-    const lm = /^حرف-(.)$/.exec(v.clue.word);
-    let cand = lm ? open.filter((x) => firstL(x.w) === norm(lm[1])) : [];
-    if (!lm && !humanAgents && st.g === 0) cand = open;
+    const known = clueList(v.clue.word);
+    let cand = known ? open.filter((x) => known.includes(norm(x.w))) : [];
+    if (!known && !humanAgents && st.g === 0) cand = open;
     st.g++;
     const fb = cand.length ? { a: { type: 'reveal', index: pick(cand).i } } : { a: { type: 'endTurn' } };
     return { ...fb, ai: { task: `تلميح قائدكم «${v.clue.word}» رقم ${v.clue.count} (باقي لكم ${v.guessesLeft} محاولة، كشفت ${st.g - 1} لهالتلميح). اختر رقم i للبطاقة الأقرب للتلميح من البطاقات المفتوحة، أو -1 إذا الأحسن تنهون الدور. رجّع {"index":N}`,

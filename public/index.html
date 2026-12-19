@@ -92,9 +92,9 @@
 </section>
 <section id="room" class="screen hidden">
   <header class="topbar">
-    <div class="top-l"><button class="btn small" onclick="leave()">خروج</button><button class="btn small" onclick="openThemes()" aria-label="غيّر اللون">🎨</button><button class="btn small snd-btn" onclick="toggleSound()" aria-label="الصوت">🔊</button></div>
+    <div class="top-l"><button class="btn small" onclick="leave()">خروج</button><button class="btn small room-theme" onclick="openThemes()" aria-label="غيّر اللون">🎨</button><button class="btn small snd-btn" onclick="toggleSound()" aria-label="الصوت">🔊</button></div>
     <div class="title" id="roomTitle"></div>
-    <div class="top-r"><button class="btn small" onclick="openChamps()" aria-label="أبطال السهرة">🏆</button><button class="btn small" id="rulesBtn" onclick="openRules(state.game.id)">📜 القانون</button></div>
+    <div class="top-r"><button class="btn small" onclick="openChamps()" aria-label="أبطال السهرة">🏆</button><button class="btn small" id="rulesBtn" onclick="openRules(state.game.id)" aria-label="القانون">📜<span class="lbl"> القانون</span></button></div>
   </header>
   <main id="content"></main>
   <footer id="hostBar" class="hostbar hidden">

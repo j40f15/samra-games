@@ -431,3 +431,16 @@ table.market .up { color:#3fb36b; } table.market .down { color:#e0524a; }
 #room .topbar { background:linear-gradient(180deg, color-mix(in srgb,var(--wine2) 30%,#07060d), color-mix(in srgb,var(--wine) 45%,#1b1020)); margin-inline:calc(50% - 50vw); padding-inline:max(16px, calc(50vw - 364px)); box-shadow:0 8px 24px -14px #000a; }
 #room .topbar .title { color:#fbf1dc; }
 #room .topbar .btn { background:rgba(255,245,230,.1); border-color:rgba(255,245,230,.2); color:#fbf1dc; box-shadow:none; }
+
+/* fixes: no sideways scroll, compact top bar, chat clear of host bar */
+html, body { overflow-x:clip; }
+.hostbar { padding-inline-end:78px; }
+.topbar .title { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+@media (max-width:420px) {
+  .topbar { gap:4px; }
+  .topbar .top-l, .topbar .top-r { gap:4px; }
+  .topbar .btn.small { padding:6px 8px; min-width:0; font-size:13px; }
+  .topbar .title { font-size:16px; }
+}
+@media (max-width:420px) { .board { gap:4px; } .board .w { font-size:clamp(10.5px,3.2vw,15px); padding-inline:2px; overflow-wrap:anywhere; } }
+@media (max-width:420px) { #room .room-theme, #room .topbar .lbl { display:none; } }
