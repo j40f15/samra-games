@@ -1,5 +1,5 @@
 /* سمرة — هوية صحراوية نجدية: رملي + عنابي + طوبي + نقشة سدو */
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Marhey:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Marhey:wght@500;600;700&family=Lalezar&display=swap');
 
 :root {
   --bg:#efe3cc; --sand2:#e6d5b5; --ink:#2e2a26; --text:var(--ink); --mute:#7d6a55;
@@ -444,3 +444,53 @@ html, body { overflow-x:clip; }
 }
 @media (max-width:420px) { .board { gap:4px; } .board .w { font-size:clamp(10.5px,3.2vw,15px); padding-inline:2px; overflow-wrap:anywhere; } }
 @media (max-width:420px) { #room .room-theme, #room .topbar .lbl { display:none; } }
+
+/* ---------- بطاقات الألعاب في الواجهة (بوستر كبير لكل لعبة) ---------- */
+.pgrid { display:grid; gap:18px; padding:6px 0 10px; }
+.pcard { --c1:#2f6bff; --c2:#1838b8; position:relative; overflow:hidden; border-radius:24px; padding:22px 18px 16px; text-align:center; color:#fff;
+  background:radial-gradient(120% 90% at 50% 0%, var(--c1), var(--c2)); border:3px solid rgba(0,0,0,.25);
+  box-shadow:0 8px 0 rgba(0,0,0,.28), 0 20px 34px -22px #000; isolation:isolate; animation:rise .5s both; }
+.pcard .pc-pat i { position:absolute; width:62px; height:62px; opacity:.13; color:#fff; z-index:-1; }
+.pcard .pc-pat .gi { width:100%; height:100%; }
+.pc-new { position:absolute; top:12px; inset-inline-end:12px; background:#ffd23f; color:#1d1240; font-family:Lalezar,var(--head); font-size:17px;
+  padding:2px 12px 0; border-radius:99px; border:3px solid #1d1240; transform:rotate(8deg); box-shadow:0 3px 0 #1d1240; }
+.pc-ic { width:66px; height:66px; margin:0 auto 4px; display:grid; place-items:center; border-radius:20px; background:rgba(255,255,255,.18);
+  border:2px solid rgba(255,255,255,.35); animation:float 4s ease-in-out infinite; }
+.pc-ic .gi { width:42px; height:42px; }
+.pc-title { margin:0; font-family:Lalezar,var(--head); font-weight:400; font-size:clamp(46px,13vw,62px); line-height:1.15; color:var(--ct,#fff);
+  -webkit-text-stroke:6px #1d1240; paint-order:stroke fill; text-shadow:0 6px 0 #1d1240; transform:rotate(-3deg); }
+.pc-desc { margin:6px auto 14px; max-width:34ch; font-size:14.5px; line-height:1.7; font-weight:600; opacity:.95; }
+.pc-act { display:flex; gap:10px; }
+.pc-play { flex:1; font:inherit; font-size:18px; font-weight:800; color:#fff; cursor:pointer; padding:12px; border-radius:16px;
+  border:2px solid rgba(255,255,255,.35); background:linear-gradient(rgba(255,255,255,.25),rgba(255,255,255,.05)), rgba(0,0,0,.22);
+  box-shadow:0 4px 0 rgba(0,0,0,.3); transition:transform .15s; }
+.pc-info { width:52px; flex:none; font:inherit; font-size:22px; font-weight:800; font-style:italic; color:#fff; cursor:pointer; border-radius:16px;
+  border:2px solid rgba(255,255,255,.35); background:rgba(0,0,0,.22); box-shadow:0 4px 0 rgba(0,0,0,.3); }
+.pc-play:active, .pc-info:active { transform:translateY(3px); box-shadow:0 1px 0 rgba(0,0,0,.3); }
+.pc-play:focus-visible, .pc-info:focus-visible { outline:3px solid #ffd23f; outline-offset:2px; }
+.pc-tags { display:flex; justify-content:center; gap:6px; margin-top:12px; }
+.pc-tags span { font-size:12.5px; font-weight:700; background:rgba(0,0,0,.25); padding:4px 12px; border-radius:99px; }
+.pcard.g-codenames { --c1:#2f6bff; --c2:#1534b0; --ct:#ffd23f; }
+.pcard.g-spy       { --c1:#1fc1cf; --c2:#0b7f95; --ct:#fff; }
+.pcard.g-mafia     { --c1:#ff4a3d; --c2:#8f1414; --ct:#fff4d6; }
+.pcard.g-quiz      { --c1:#ffb321; --c2:#e0541b; --ct:#fff; }
+.pcard.g-fibbage   { --c1:#c04dff; --c2:#6418b5; --ct:#ffe96b; }
+.pcard.g-mission   { --c1:#2d2f4a; --c2:#0f1024; --ct:#ff5470; }
+.pcard.g-court     { --c1:#8b6cff; --c2:#3f2bb0; --ct:#ffd23f; }
+.pcard.g-witness   { --c1:#ff6fa8; --c2:#c0266a; --ct:#fff; }
+.pcard.g-stocks    { --c1:#22c96b; --c2:#0b7a3d; --ct:#ffffff; }
+.pcard.g-mind      { --c1:#ff8a3d; --c2:#d63a7a; --ct:#fff6d6; }
+.pcard.g-box       { --c1:#4b4f63; --c2:#16171f; --ct:#ffd23f; }
+@media (min-width:700px) { .pgrid { grid-template-columns:repeat(2,1fr); } .pc-title { font-size:52px; } }
+@media (min-width:1000px) { .pgrid { grid-template-columns:repeat(3,1fr); } }
+@media (prefers-reduced-motion:reduce) { .pcard, .pc-ic { animation:none; } }
+/* ---------- الواجهة الليلية: خلفية داكنة تبرز البطاقات ---------- */
+body:has(#home:not(.hidden)) { background:radial-gradient(90% 60% at 50% 0%, color-mix(in srgb,var(--brand) 55%,#120a1c), #120a1c 70%) fixed, #120a1c; }
+#home .hero h1 { font-family:Lalezar,var(--head); font-weight:400; font-size:clamp(76px,22vw,120px); line-height:1.05; color:#ffd23f;
+  -webkit-text-stroke:8px #2a0f12; paint-order:stroke fill; text-shadow:0 8px 0 #2a0f12, 0 18px 40px rgba(0,0,0,.5); transform:rotate(-3deg); }
+#home .sec-h h2 { color:#fff; font-family:Lalezar,var(--head); font-weight:400; font-size:34px; }
+#home .sec-h small { color:rgba(255,255,255,.7); }
+#home .foot p { color:rgba(255,255,255,.6); }
+.pc-play svg { width:22px; height:22px; vertical-align:-5px; margin-inline-end:6px; }
+.pc-title { white-space:nowrap; }
+@media (min-width:1000px) { .pc-title { font-size:44px; } }

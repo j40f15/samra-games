@@ -252,33 +252,24 @@ function reveal() {
 }
 
 // ---------- واجهة البداية: معرض الألعاب ----------
+const NEW_GAMES = ['mission', 'court', 'witness', 'stocks', 'mind', 'box'];
 function renderGallery() {
-  $('gallery').innerHTML = GAMES.map((g) => `<article class="poster g-${g.id}" onclick="openRules('${g.id}')">
-    <span class="p-bg">${gameIcon(g.id)}</span>
-    <span class="p-ic">${gameIcon(g.id)}</span>
-    <div><b>${esc(g.name)}</b><small>${esc(g.desc)}</small>
-    <span class="p-meta">👥 ${g.min}–${g.max} لاعبين · 📜 القانون</span></div></article>`).join('');
-  $('galDots').innerHTML = GAMES.map(() => '<i></i>').join('');
-  const track = $('gallery'), posters = [...track.children], dots = [...$('galDots').children];
-  let cur = 0, touchedAt = 0;
-  const mark = () => {
-    const mid = track.getBoundingClientRect().left + track.clientWidth / 2;
-    let best = 0, bd = 1e9;
-    posters.forEach((p, i) => { const r = p.getBoundingClientRect(), dd = Math.abs(r.left + r.width / 2 - mid); if (dd < bd) { bd = dd; best = i; } });
-    if (best !== cur && Date.now() - touchedAt < 1500) play('swipe');
-    cur = best;
-    posters.forEach((p, i) => p.classList.toggle('on', i === cur)); dots.forEach((d, i) => d.classList.toggle('on', i === cur));
-  };
-  const go = (i) => {
-    const r = track.getBoundingClientRect();
-    if ($('home').classList.contains('hidden') || r.top < 0 || r.bottom > innerHeight) return; // لا تحرك الصفحة إذا المعرض مو قدامك
-    posters[i].scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-  };
-  track.addEventListener('scroll', () => requestAnimationFrame(mark), { passive: true });
-  ['pointerdown', 'touchstart', 'wheel'].forEach((e) => track.addEventListener(e, () => { touchedAt = Date.now(); }, { passive: true }));
-  dots.forEach((d, i) => d.addEventListener('click', () => { touchedAt = Date.now(); go(i); }));
-  mark();
-  setInterval(() => { if (Date.now() - touchedAt > 6000) go((cur + 1) % posters.length); }, 3800);
+  const pat = [[8, 12, -14], [70, 6, 12], [40, 34, -6], [84, 52, 18], [4, 62, 10], [56, 74, -16]];
+  $('gallery').innerHTML = GAMES.map((g) => `<article class="pcard g-${g.id}">
+    <span class="pc-pat" aria-hidden="true">${pat.map(([x, y, r]) => `<i style="left:${x}%;top:${y}%;transform:rotate(${r}deg)">${gameIcon(g.id)}</i>`).join('')}</span>
+    ${NEW_GAMES.includes(g.id) ? '<span class="pc-new">جديد</span>' : ''}
+    <span class="pc-ic">${gameIcon(g.id)}</span>
+    <h3 class="pc-title">${esc(g.name)}</h3>
+    <p class="pc-desc">${esc(g.desc)}</p>
+    <div class="pc-act"><button class="pc-play" type="button" onclick="playGame('${g.id}')"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 7h10a5 5 0 0 1 4.9 6l-.8 4a2.6 2.6 0 0 1-4.5 1.2L14.4 16H9.6l-2.2 2.2A2.6 2.6 0 0 1 2.9 17l-.8-4A5 5 0 0 1 7 7zm0 3v1.2H5.8v1.6H7V14h1.6v-1.2h1.2v-1.6H8.6V10zm8.5.2a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm2 2a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg> ابدأ اللعب</button><button class="pc-info" type="button" onclick="openRules('${g.id}')" aria-label="قانون ${esc(g.name)}">i</button></div>
+    <div class="pc-tags"><span>👥 ${g.min}–${g.max} لاعبين</span></div></article>`).join('');
+}
+// زر "ابدأ اللعب" في الواجهة: يوديك لخانة الاسم
+function playGame(id) {
+  const g = GAMES.find((x) => x.id === id);
+  $('name').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  setTimeout(() => $('name').focus({ preventScroll: true }), 350);
+  toast(`اكتب اسمك وافتح مجلسك، وبعدها اختاروا «${g ? g.name : ''}»`);
 }
 
 async function liveStats() {
