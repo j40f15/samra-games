@@ -54,7 +54,7 @@ function close(room, s) {
 }
 
 module.exports = {
-  name: 'شاهد الزور', emoji: '👁️', min: 3, max: 16,
+  name: 'زور', emoji: '👁️', min: 3, max: 16,
   desc: 'مشهد يطلع ١٢ ثانية للكل… إلا واحد ما شاف شي',
   rules: [
     'يطلع مشهد ٣×٣ فيه رموز وألوان لمدة ١٢ ثانية — ركّز واحفظ!',

@@ -3,9 +3,9 @@ const { shuffle, pick, present, plurality } = require('./util');
 
 const ROLE = {
   mafia: { name: 'مافيا', emoji: '🔪', night: 'اختر ضحية الليلة' },
-  doctor: { name: 'الطبيب', emoji: '💉', night: 'اختر شخص تحميه الليلة (تقدر تحمي نفسك)' },
-  detective: { name: 'المحقق', emoji: '🔍', night: 'اختر شخص تحقق فيه' },
-  citizen: { name: 'مواطن', emoji: '🙂', night: 'اختر شخص تشك فيه' },
+  doctor: { name: 'مافيا', emoji: '💉', night: 'اختر شخص تحميه الليلة (تقدر تحمي نفسك)' },
+  detective: { name: 'مافيا', emoji: '🔍', night: 'اختر شخص تحقق فيه' },
+  citizen: { name: 'مافيا', emoji: '🙂', night: 'اختر شخص تشك فيه' },
 };
 
 function deal(room, s) {
@@ -76,7 +76,7 @@ function advance(room, s) {
 }
 
 module.exports = {
-  name: 'المافيا', emoji: '🔪', min: 4, max: 20,
+  name: 'مافيا', emoji: '🔪', min: 4, max: 20,
   desc: 'أدوار سرية: مافيا، طبيب، محقق ومواطنين',
   rules: [
     'كل لاعب يطلع له دور سري على جواله: 🔪 مافيا، 💉 طبيب، 🔍 محقق، أو 🙂 مواطن. (مافيا وحدة لكل 4 لاعبين)',

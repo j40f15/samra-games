@@ -549,4 +549,5 @@ body.tv h2 { font-size:2em; } body.tv h3 { font-size:1.4em; }
 .tv-pl.off { opacity:.45; } .tv-pl.away { outline:3px solid #c0392b; }
 .tv-wait { font-size:28px; margin-top:4vh; opacity:.8; animation:breathe 2.4s infinite; }
 .tv-strip { position:sticky; bottom:0; padding:14px; margin-top:20px; background:linear-gradient(transparent, var(--bg) 30%); }
-@keyframes breathe { 50% { opacity:.45; } }
+@keyframes breathe { 50% { opacity:.45; } }.pcard .pc-art { display:block; margin:-6px auto 6px; max-width:260px; color:var(--ct,#ffd23f); filter:drop-shadow(0 6px 10px rgba(0,0,0,.25)); } .pcard .pc-art .ga { width:100%; height:auto; display:block; }
+.ui-i { display:inline-block; width:1.15em; height:1.15em; vertical-align:-.22em; flex:none; } .react-bar .ui-i, .chat-toggle .ui-i { width:22px; height:22px; color:var(--gold,#ffd23f); }

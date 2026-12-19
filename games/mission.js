@@ -24,7 +24,7 @@ function giveMission(room, s, id, gone) {
 const log = (s, e) => { s.log.push({ ...e, at: Date.now() }); if (s.log.length > 20) s.log.shift(); };
 
 module.exports = {
-  name: 'المهمة السرية', emoji: '🎯', min: 3, max: 20,
+  name: 'مهمّة', emoji: '🎯', min: 3, max: 20,
   desc: 'مهمة سرية بالواقع طول السهرة — نفّذها بدون ما ينتبهون',
   rules: [
     'كل واحد يطلع له بجواله مهمة سرية على واحد من الربع، مثل: «خلّ فهد يقول كلمة قهوة».',

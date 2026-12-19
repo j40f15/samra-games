@@ -69,7 +69,7 @@ function finish(room, s) {
 }
 
 module.exports = {
-  name: 'مسابقة السرعة', emoji: '⚡', min: 2, max: 20,
+  name: 'برق', emoji: '⚡', min: 2, max: 20,
   desc: '10 أسئلة ثقافة عامة — جاوب صح وبسرعة',
   rules: [
     'يطلع سؤال على كل الجوالات مع 4 خيارات، وعندك 20 ثانية.',

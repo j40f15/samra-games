@@ -161,6 +161,8 @@ function coreAction(room, p, a) {
       // اللاعب طلع من الصفحة (رسالة، تطبيق ثاني…) — الكل يدري
       const on = !!a.on;
       if (on === !!p.away) return;
+      if (on && Date.now() - (p.awayAt || 0) < 1500) return; // تبديل سريع = إزعاج
+      p.awayAt = Date.now();
       p.away = on; if (on) p.awayN = (p.awayN || 0) + 1;
       return;
     }
@@ -236,7 +238,8 @@ const SECURITY = {
   'Cross-Origin-Opener-Policy': 'same-origin',
 };
 if (process.env.RENDER_EXTERNAL_URL) SECURITY['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains';
-const clientIp = (req) => String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+// Cloudflare يكتب cf-connecting-ip بنفسه (ما ينزوّر)؛ x-forwarded-for أول قيمة فيه يقدر أي أحد يزوّرها
+const clientIp = (req) => String((process.env.RENDER && (req.headers['cf-connecting-ip'] || req.headers['true-client-ip'])) || (process.env.RENDER ? String(req.headers['x-forwarded-for'] || '').split(',').pop() : '') || req.socket.remoteAddress || '').trim();
 // حد للطلبات لكل جهاز: يمنع الإغراق والتخمين
 const buckets = new Map();
 function limited(ip, kind, max, perMs) {
@@ -265,15 +268,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/games') {
       return json(res, 200, Object.entries(GAMES).map(([id, g]) => ({ id, name: g.name, emoji: g.emoji, min: g.min, max: g.max, desc: g.desc, rules: g.rules })));
     }
-    if (req.method === 'GET' && url.pathname === '/api/stats') {
-      let online = 0, playing = 0; const faces = [];
-      for (const room of rooms.values()) {
-        for (const p of room.players.values()) if (!p.bot && isOn(room, p.id)) { online++;  }
-        if (room.game) playing++;
-      }
-      return json(res, 200, { online, playing, faces });
-    }
-    if (req.method === 'GET' && url.pathname === '/api/info') return json(res, 200, { lanUrl: lanUrl() });
+    if (req.method === 'GET' && url.pathname === '/api/info') return json(res, 200, { lanUrl: process.env.RENDER ? '' : lanUrl() });
     if (req.method === 'GET' && url.pathname === '/api/qr') {
       const text = String(q.text || '').slice(0, 200);
       if (!/^https?:\/\//.test(text)) return json(res, 400, { error: 'bad' });
@@ -290,13 +285,13 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { code: room.code, token: p.token });
     }
     if (req.method === 'POST' && url.pathname === '/api/join') {
-      if (limited(ip, 'join', 30, 60e3)) return json(res, 429, { error: 'محاولات كثيرة، استنى دقيقة' });
+      if (limited(ip, 'join', 30, 60e3) || (buckets.get('miss|' + ip)?.n || 0) >= 12) return json(res, 429, { error: 'محاولات كثيرة، استنى دقيقة' });
       const { name, code } = await readBody(req);
       const wanted = String(code || '').toUpperCase().trim();
       if (!wanted) return json(res, 400, { error: 'اكتب كود الغرفة' });
       const room = rooms.get(wanted);
       if (room) pruneGone(room);
-      if (!room) return json(res, 404, { error: 'الغرفة غير موجودة' });
+      if (!room) { limited(ip, 'miss', 1e9, 600e3); return json(res, 404, { error: 'الغرفة غير موجودة' }); }
       const n = cleanName(name);
       if (!n) return json(res, 400, { error: 'اكتب اسمك' });
       if (room.locked) return json(res, 403, { error: 'الغرفة مقفلة 🔒 — اطلب من صاحبها يفتحها' });

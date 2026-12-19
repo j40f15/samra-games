@@ -129,7 +129,6 @@ function lobbyHtml() {
   ${nightHtml()}
   ${podiumHtml()}
   ${me.isHost ? `<div class="card host-tools"><h3>⚙️ تحكم صاحب الغرفة</h3><div class="row">
-    <button class="btn small ${state.locked ? 'gold' : ''}" onclick="send({type:'lock',on:${!state.locked}})">${state.locked ? '🔒 الغرفة مقفلة — افتحها' : '🔓 اقفل الغرفة على اللي فيها'}</button>
     <button class="btn small" onclick="if(confirm('تصفّر نقاط الكل وتبدون سهرة جديدة؟'))send({type:'resetScores'})">🌙 سهرة جديدة (تصفير النقاط)</button>
   </div><div class="row bots-row">
     <button class="btn small gold" onclick="send({type:'addBot'})">🤖 ضيف بوت</button>
@@ -209,7 +208,6 @@ function nightHtml() {
       <button class="btn small ghost" onclick="missionShown=false;render()">🙈 خبّها</button>`
     : `<button class="btn small gold" onclick="missionShown=true;render()">👀 شوف مهمتك (لا أحد يشوف شاشتك)</button>`}</div>`;
   else h += '<p class="mute center night-hint">🤫 أول ما تبدون لعبة، كل واحد ياخذ مهمة سرية للسهرة كلها</p>';
-  if (isHost()) h += `<div class="center"><button class="btn small gold" onclick="if(confirm('تختمون السهرة وتشوفون الملخص؟'))nact({type:'recap'})">🌙 اختم السهرة وشوف الملخص</button></div>`;
   return h;
 }
 function checkRecap() {
@@ -347,7 +345,7 @@ function renderGallery() {
   $('gallery').innerHTML = GAMES.map((g) => `<article class="pcard g-${g.id}">
     <span class="pc-pat" aria-hidden="true">${pat.map(([x, y, r]) => `<i style="left:${x}%;top:${y}%;transform:rotate(${r}deg)">${gameIcon(g.id)}</i>`).join('')}</span>
     ${NEW_GAMES.includes(g.id) ? '<span class="pc-new">جديد</span>' : ''}
-    <span class="pc-ic">${gameIcon(g.id)}</span>
+    <span class="pc-art">${gameArt(g.id)}</span>
     <h3 class="pc-title">${esc(g.name)}</h3>
     <p class="pc-desc">${esc(g.desc)}</p>
     <div class="pc-act"><button class="pc-play" type="button" onclick="playGame('${g.id}')"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 7h10a5 5 0 0 1 4.9 6l-.8 4a2.6 2.6 0 0 1-4.5 1.2L14.4 16H9.6l-2.2 2.2A2.6 2.6 0 0 1 2.9 17l-.8-4A5 5 0 0 1 7 7zm0 3v1.2H5.8v1.6H7V14h1.6v-1.2h1.2v-1.6H8.6V10zm8.5.2a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm2 2a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg> ابدأ اللعب</button><button class="pc-info" type="button" onclick="openRules('${g.id}')" aria-label="قانون ${esc(g.name)}">i</button></div>

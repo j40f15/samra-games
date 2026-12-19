@@ -4,16 +4,21 @@
 let awaySent = false;
 function reportAway() {
   if (!session || !state || state.me?.tv) return;
-  const on = document.hidden;
+  const on = isAway();
   if (on === awaySent) return;
   awaySent = on;
   fetch('/api/action', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: session.code, token: session.token, type: 'away', on }) }).catch(() => {});
 }
+// بالجوال: الصفحة تختفي. بالبي سي: النافذة تفقد التركيز (تاب ثاني، برنامج ثاني، Alt+Tab)
+const isAway = () => document.hidden || !document.hasFocus();
+let blurT;
 document.addEventListener('visibilitychange', reportAway);
+addEventListener('blur', () => { clearTimeout(blurT); blurT = setTimeout(reportAway, 1500); }); // مهلة: نافذة تأكيد سريعة ما تنحسب
+addEventListener('focus', () => { clearTimeout(blurT); reportAway(); });
 
 function awayToasts(prev, next) {
   // رجع للصفحة بعد ما سكّرها: السيرفر لسه يحسبه طالع → صحّحه
-  if (next?.players && !next.me?.tv && !document.hidden && next.players.find((p) => p.id === next.me.id)?.away) { awaySent = true; setTimeout(reportAway); }
+  if (next?.players && !next.me?.tv && !isAway() && next.players.find((p) => p.id === next.me.id)?.away) { awaySent = true; setTimeout(reportAway); }
   if (!prev || !next || prev.code !== next.code) return;
   for (const p of next.players) {
     if (p.id === next.me.id || p.bot) continue;

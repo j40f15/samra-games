@@ -35,7 +35,7 @@ function reveal(room, s) {
 }
 
 module.exports = {
-  name: 'عقل واحد', emoji: '🧠', min: 3, max: 16,
+  name: 'توارد', emoji: '🧠', min: 3, max: 16,
   desc: 'كلمتين… وكلكم تكتبون نفس الكلمة؟',
   rules: [
     'تطلع كلمتين، مثل «بحر» و«صحراء».',

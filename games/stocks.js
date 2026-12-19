@@ -61,7 +61,7 @@ function finish(room, s) {
 }
 
 module.exports = {
-  name: 'بورصة الربع', emoji: '📈', min: 3, max: 16,
+  name: 'بورصة', emoji: '📈', min: 3, max: 16,
   desc: 'كل واحد منكم سهم بالسوق… والأخبار عنكم',
   rules: [
     'كل واحد يبدأ بـ ١٠٠ ريال وهمية، وكل لاعب «سهم» سعره يبدأ ١٠.',

@@ -58,7 +58,7 @@ function close(s) {
 const isRight = (thing, w) => [thing.n, ...thing.al].some((x) => norm(x) === norm(w));
 
 module.exports = {
-  name: 'الصندوق الأسود', emoji: '📦', min: 3, max: 12,
+  name: 'صندوق', emoji: '📦', min: 3, max: 12,
   desc: 'كل واحد يعرف معلومة وحدة… مين تتحالف معه؟',
   rules: [
     'فيه شي مخفي بالصندوق (مثل: دلة، خيمة، مكيف…).',

@@ -60,7 +60,7 @@ function advance(room, s) {
 }
 
 module.exports = {
-  name: 'بلّفها', emoji: '🤥', min: 3, max: 12,
+  name: 'بلّوف', emoji: '🤥', min: 3, max: 12,
   desc: 'اكتب كذبة مقنعة ودوّر على الحقيقة بين أكاذيب أصحابك',
   rules: [
     'يطلع سؤال فيه فراغ عن معلومة غريبة وحقيقية.',
