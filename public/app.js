@@ -16,7 +16,8 @@ async function post(url, body) {
 
 async function boot() {
   [GAMES, { lanUrl }] = await Promise.all([fetch('/api/games').then((r) => r.json()), fetch('/api/info').then((r) => r.json())]);
-  renderGallery(); liveStats();
+  renderGallery(); liveStats(); reveal();
+  $('gamesCount').textContent = `${GAMES.length} لعبة جماعية من تأليفنا — اضغط أي وحدة وشف قانونها`;
   $('name').value = localStorage.getItem('saha-name') || '';
   const urlRoom = new URLSearchParams(location.search).get('room');
   if (session && session.code === 'SMRA') { session = null; localStorage.removeItem('saha'); }
@@ -34,7 +35,6 @@ async function enter(url, extra) {
   catch (e) { toast(e.message); }
 }
 const createRoom = () => enter('/api/create', {});
-const quickMatch = () => enter('/api/quick', {});
 const joinRoom = () => { const code = $('joinCode').value.trim().toUpperCase(); return code ? enter('/api/join', { code }) : createRoom(); };
 
 let pollGen = 0;
@@ -104,7 +104,7 @@ const rankList = (pts, ids) => `<ol class="rank">${[...ids].sort((a, b) => (pts[
 function lobbyHtml() {
   const me = state.me;
   return `
-  ${quickHtml()}<div class="card"><div class="join-box">
+  <div class="card"><div class="join-box">
     <img src="/api/qr?text=${encodeURIComponent(joinLink())}" alt="QR">
     <div><div class="mute">امسحوا الباركود بكاميرا الجوال، أو ادخلوا بالكود:</div>
       <div class="big-code">${state.code}</div>
@@ -134,16 +134,6 @@ function lobbyHtml() {
     </div>`; }).join('')}</div>
   </div>`;
 }
-// ---------- البحث السريع ----------
-function quickHtml() {
-  if (!state.quick) return '';
-  const left = Math.max(0, Math.ceil((state.quick.startsAt - Date.now()) / 1000));
-  const humans = state.players.filter((p) => !p.bot).length;
-  return `<div class="card quick-card"><div class="radar big"></div><div><h3>جاري البحث عن لاعبين…</h3>
-    <p class="mute">لقينا <b>${humans}</b> لاعب. تبدأ اللعبة بعد <b data-quick="${state.quick.startsAt}">${left}</b> ثانية، واللي ناقص تكمّله البوتات 🤖</p></div></div>`;
-}
-setInterval(() => { const el = document.querySelector('[data-quick]'); if (el) el.textContent = Math.max(0, Math.ceil((+el.dataset.quick - Date.now()) / 1000)); }, 500);
-
 // ---------- الشات ----------
 let seenChat = -1, chatOpen = false;
 function renderChat() {
@@ -252,6 +242,14 @@ setInterval(() => {
   bar.style.width = `${(left / total) * 100}%`;
   const t = $('secs'); if (t) t.textContent = Math.ceil(left / 1000);
 }, 250);
+
+// ظهور الأقسام بنعومة وأنت تنزل
+function reveal() {
+  const els = document.querySelectorAll('.reveal');
+  if (!('IntersectionObserver' in window)) return els.forEach((e) => e.classList.add('in'));
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .15 });
+  els.forEach((e) => io.observe(e));
+}
 
 // ---------- واجهة البداية: معرض الألعاب ----------
 function renderGallery() {
