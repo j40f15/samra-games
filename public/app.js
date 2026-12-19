@@ -344,7 +344,6 @@ function renderGallery() {
   const pat = [[8, 12, -14], [70, 6, 12], [40, 34, -6], [84, 52, 18], [4, 62, 10], [56, 74, -16]];
   $('gallery').innerHTML = GAMES.map((g) => `<article class="pcard g-${g.id}">
     <span class="pc-pat" aria-hidden="true">${pat.map(([x, y, r]) => `<i style="left:${x}%;top:${y}%;transform:rotate(${r}deg)">${gameIcon(g.id)}</i>`).join('')}</span>
-    ${NEW_GAMES.includes(g.id) ? '<span class="pc-new">جديد</span>' : ''}
     <span class="pc-art">${gameArt(g.id)}</span>
     <h3 class="pc-title">${esc(g.name)}</h3>
     <p class="pc-desc">${esc(g.desc)}</p>
