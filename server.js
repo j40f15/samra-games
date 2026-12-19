@@ -31,7 +31,7 @@ function lanUrl() {
 
 // ---------- الغرف ----------
 function createRoom(code = roomCode()) {
-  const room = { code, ver: 0, waiters: new Map(), pollAt: new Map(), hostId: null, players: new Map(), tokens: new Map(), clients: new Map(), game: null, touched: Date.now(), locked: false, lastGame: null, reacts: [], reactN: 0, chat: [], chatN: 0 };
+  const room = { code, ver: 0, waiters: new Map(), pollAt: new Map(), hostId: null, players: new Map(), tokens: new Map(), clients: new Map(), game: null, touched: Date.now(), locked: false, lastGame: null, reacts: [], reactN: 0, chat: [], chatN: 0, screens: new Set() };
   room.update = () => broadcast(room);
   room.addScore = (id, n) => { const p = room.players.get(id); if (p) p.score += n; };
   NIGHT.reset(room);
@@ -76,29 +76,35 @@ function pickHost(room) {
 }
 
 function viewFor(room, id) {
-  const me = room.players.get(id);
+  const tv = id === TV;
+  const me = tv ? { id: TV, name: 'الشاشة', tv: true } : room.players.get(id);
   const G = room.game && GAMES[room.game.id];
   return {
     code: room.code,
     hostId: room.hostId,
-    me: { id: me.id, name: me.name, isHost: room.hostId === me.id },
-    players: [...room.players.values()].map((p) => ({ id: p.id, name: p.name, score: p.score, online: isOn(room, p.id), bot: p.bot || undefined })),
+    me: { id: me.id, name: me.name, isHost: room.hostId === me.id, tv: tv || undefined },
+    players: [...room.players.values()].map((p) => ({ id: p.id, name: p.name, score: p.score, online: isOn(room, p.id), bot: p.bot || undefined, away: p.away || undefined, awayN: p.awayN || undefined })),
     chat: room.chat.slice(-30).map(({ n, by, text }) => ({ n, by, text })),
     brain: BOTS.brainOn(),
     v: room.ver,
     locked: room.locked,
     lastGame: room.lastGame,
-    night: me ? NIGHT.view(room, me) : null,
+    night: tv ? null : NIGHT.view(room, me),
     reacts: room.reacts.filter((r) => Date.now() - r.t < 4000).map(({ n, by, e }) => ({ n, by, e })),
-    game: G ? { id: room.game.id, view: G.view(room, room.game.s, me) } : null,
+    game: G ? { id: room.game.id, view: tv ? tvGameView(G, room, me) : G.view(room, room.game.s, me) } : null,
   };
 }
 
 // متصل = عنده بث مفتوح، أو سأل السيرفر (polling) خلال آخر 35 ثانية
 const isOn = (room, id) => !!room.players.get(id)?.bot || room.clients.has(id) || room.waiters.has(id) || Date.now() - (room.pollAt.get(id) || 0) < 35e3;
 
+// الشاشة الكبيرة تشوف اللي يشوفه أي متفرج: بدون أسرار أحد
+const TV = '__tv';
+function tvGameView(G, room, me) { try { return G.view(room, room.game.s, me); } catch { return { phase: 'tv' }; } }
+
 function broadcast(room) {
   room.ver++;
+  if (room.screens.size) { const d = `data: ${JSON.stringify(viewFor(room, TV))}\n\n`; for (const res of room.screens) res.write(d); }
   for (const [id, res] of room.clients) {
     if (!room.players.has(id)) continue;
     res.write(`data: ${JSON.stringify(viewFor(room, id))}\n\n`);
@@ -151,6 +157,13 @@ function coreAction(room, p, a) {
       if (!isHost) return 'بس صاحب الغرفة';
       if (!room.players.has(a.target)) return 'اللاعب مو موجود';
       room.hostId = a.target; return;
+    case 'away': {
+      // اللاعب طلع من الصفحة (رسالة، تطبيق ثاني…) — الكل يدري
+      const on = !!a.on;
+      if (on === !!p.away) return;
+      p.away = on; if (on) p.awayN = (p.awayN || 0) + 1;
+      return;
+    }
     case 'react': {
       if (!REACTS.includes(a.e)) return 'تفاعل غير معروف';
       if (Date.now() - (p.reactAt || 0) < 600) return 'شوي شوي 😅';
@@ -305,6 +318,19 @@ const server = http.createServer(async (req, res) => {
       req.on('close', () => { const w = room.waiters.get(p.id); if (w && w.res === res) { clearTimeout(w.timer); room.waiters.delete(p.id); } });
       if (!wasOn) broadcast(room); // دخل الحين: نبلّغ الكل (ويوصله هو كمان)
       else if (Number(q.v) !== room.ver) answerPoll(room, p.id);
+      return;
+    }
+    if (req.method === 'GET' && url.pathname === '/api/tv') {
+      const room = rooms.get(String(q.code || '').toUpperCase());
+      if (!room) return json(res, 404, { error: 'الغرفة غير موجودة' });
+      if (room.screens.size >= 3 || (streams.get(ip) || 0) >= 40) return json(res, 429, { error: 'شاشات كثيرة' });
+      streams.set(ip, (streams.get(ip) || 0) + 1);
+      res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+      res.write(`: ${' '.repeat(2048)}\n\n`);
+      res.write(`data: ${JSON.stringify(viewFor(room, TV))}\n\n`);
+      room.screens.add(res);
+      const ping = setInterval(() => { res.write(': ping\n\n'); room.touched = Date.now(); }, 20000);
+      req.on('close', () => { clearInterval(ping); room.screens.delete(res); const n = (streams.get(ip) || 1) - 1; n > 0 ? streams.set(ip, n) : streams.delete(ip); });
       return;
     }
     if (req.method === 'GET' && url.pathname === '/api/events') {

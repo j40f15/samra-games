@@ -108,7 +108,7 @@ module.exports = {
     v.remainMs = Math.max(0, (s.deadline || 0) - Date.now());
     v.totalMs = s.phase === 'watch' ? WATCH_MS : ANSWER_MS;
     // المشهد ما ينرسل إلا وقت المشاهدة، ولا ينرسل لشاهد الزور أبداً
-    if (s.phase === 'watch' && !v.isLiar) v.scene = s.scene.cells;
+    if (s.phase === 'watch' && !v.isLiar && me !== '__tv') v.scene = s.scene.cells;
     if (s.phase === 'answer') { v.qs = s.qs.map(({ q, opts }) => ({ q, opts })); v.mine = s.answers[me] || null; v.done = Object.keys(s.answers).length; }
     if (s.phase === 'vote' || s.phase === 'result') {
       v.qs = s.qs; v.answers = s.answers; v.myVote = s.votes[me] || null; v.voted = Object.keys(s.votes).length;

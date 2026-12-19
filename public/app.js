@@ -16,9 +16,11 @@ async function post(url, body) {
 
 async function boot() {
   [GAMES, { lanUrl }] = await Promise.all([fetch('/api/games').then((r) => r.json()), fetch('/api/info').then((r) => r.json())]);
-  renderGallery(); liveStats(); reveal();
+  renderGallery(); reveal();
   $('gamesCount').textContent = `${GAMES.length} لعبة جماعية من تأليفنا — اضغط أي وحدة وشف قانونها`;
   $('name').value = localStorage.getItem('saha-name') || '';
+  const tvCode = new URLSearchParams(location.search).get('tv');
+  if (tvCode) return tvConnect(tvCode);
   const urlRoom = new URLSearchParams(location.search).get('room');
   if (session && session.code === 'SMRA') { session = null; localStorage.removeItem('saha'); }
   if (session && (!urlRoom || urlRoom === session.code)) return connect();
@@ -38,7 +40,7 @@ const createRoom = () => enter('/api/create', {});
 const joinRoom = () => { const code = $('joinCode').value.trim().toUpperCase(); return code ? enter('/api/join', { code }) : createRoom(); };
 
 let pollGen = 0;
-const onState = (s) => { state = s; recvAt = Date.now(); render(); showReacts(s.reacts || []); renderChat(); checkRecap(); };
+const onState = (s) => { awayToasts(state, s); state = s; recvAt = Date.now(); render(); showReacts(s.reacts || []); renderChat(); checkRecap(); };
 setInterval(() => { const t = document.querySelector('.pen-t'), p = state?.night?.penalty; if (t && p && p.pick == null) t.textContent = Math.max(0, p.left - Math.floor((Date.now() - recvAt) / 1000)) + 'ث'; }, 1000);
 
 function connect() {
@@ -87,6 +89,9 @@ const joinLink = () => {
   return `${local ? lanUrl : location.origin}/?room=${state.code}`;
 };
 function copyLink() { navigator.clipboard?.writeText(joinLink()).then(() => toast('تم نسخ الرابط ✅'), () => toast(joinLink())); }
+function copyCode() { navigator.clipboard?.writeText(state.code).then(() => toast(`نسخت الكود ${state.code} ✅`), () => toast(state.code)); }
+const inviteText = () => `🌙 تعال سمرة! ${state.players.find((p) => p.id === state.hostId)?.name || 'الشلة'} فاتح مجلس وننتظرك\nالكود: ${state.code}\n${joinLink()}`;
+
 
 function openRules(id) {
   const g = GAMES.find((x) => x.id === id);
@@ -104,16 +109,21 @@ const rankList = (pts, ids) => `<ol class="rank">${[...ids].sort((a, b) => (pts[
 
 function lobbyHtml() {
   const me = state.me;
+  if (me.tv) return tvLobbyHtml();
   return `
   <div class="card"><div class="join-box">
     <img src="/api/qr?text=${encodeURIComponent(joinLink())}" alt="QR">
     <div><div class="mute">امسحوا الباركود بكاميرا الجوال، أو ادخلوا بالكود:</div>
-      <div class="big-code">${state.code}</div>
-      <button class="btn small" onclick="copyLink()">🔗 نسخ رابط الدعوة</button></div>
+      <button class="big-code" onclick="copyCode()" title="اضغط للنسخ">${state.code}<small>اضغط للنسخ</small></button></div>
+  </div>
+  <div class="share-row">
+    <a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(inviteText())}" target="_blank" rel="noopener">واتساب</a>
+    <button class="btn small" onclick="copyLink()" aria-label="نسخ الرابط">🔗</button>
+    <button class="btn small" onclick="openTv()" aria-label="اعرضها على شاشة كبيرة">📺<span class="lbl"> شاشة كبيرة</span></button>
   </div></div>
   <div class="card"><h3>👥 اللاعبين (${state.players.length})</h3><div class="players">
     ${state.players.map((p) => `<span class="pl ${p.online ? '' : 'off'} ${p.id === me.id ? 'me' : ''}">
-      <span class="av" style="background:${avColor(p.name)}">${esc([...p.name][0])}</span>${p.id === state.hostId ? '👑' : ''} ${esc(p.name)}${p.bot ? ' <span class="bot-tag" title="بوت">🤖</span>' : ''} <span class="pts">${p.score}</span>
+      <span class="av" style="background:${avColor(p.name)}">${esc([...p.name][0])}</span>${p.id === state.hostId ? '👑' : ''} ${esc(p.name)}${p.bot ? ' <span class="bot-tag" title="بوت">🤖</span>' : ''} ${p.away ? '<span class="away-tag" title="طالع من اللعبة">📵</span>' : ''}<span class="pts">${p.score}</span>
       ${me.isHost && p.id !== me.id ? `<span class="x" title="خلّه صاحب الغرفة" onclick="giveHost('${p.id}')">👑</span><span class="x" title="طرد" onclick="kick('${p.id}')">✕</span>` : ''}</span>`).join('')}
   </div></div>
   ${nightHtml()}
@@ -174,11 +184,7 @@ function podiumHtml() {
     ${i === 1 ? '<span class="crown">👑</span>' : ''}<b>${esc(p.name)}</b><small>${p.score} نقطة</small><div class="step">${[2, 1, 3][i]}</div></div>` : '<div class="pod empty"></div>').join('')}
   </div></div>`;
 }
-function openChamps() {
-  const list = ranked();
-  $('modalBody').innerHTML = `<h2>🏆 أبطال السهرة</h2>${list.some((p) => p.score) ? `<ol class="rank">${list.map((p, i) => `<li><span>${['🥇', '🥈', '🥉'][i] || i + 1 + '.'} ${esc(p.name)}</span><b>${p.score}</b></li>`).join('')}</ol>` : '<p class="mute center">ما أحد جاب نقاط للحين… العبوا! 🎮</p>'}`;
-  $('modal').classList.remove('hidden');
-}
+
 
 // ---------- السهرة: مهمة سرية، ثار، حكم الخاسر، ملخص ----------
 let missionShown = false, seenRecap = null;
@@ -295,7 +301,7 @@ function render() {
   const v = g ? state.game.view : {};
   const key = `${g?.id}|${v.phase}|${v.n ?? v.round ?? ''}|${v.turn ?? ''}|${v.winner ?? ''}`;
   const changed = key !== lastKey;
-  $('content').innerHTML = g ? GAME_UI[g.id](v) : lobbyHtml();
+  $('content').innerHTML = awayHtml() + (g ? GAME_UI[g.id](v) : lobbyHtml()) + (state.me.tv && g ? tvStripHtml() : '');
   if (g) GAME_UI[g.id].after?.(v);
   $('content').classList.toggle('anim', changed);
   document.querySelectorAll('.board .w').forEach((w, i) => { if (w.classList.contains('r') && wasRevealed.length && !wasRevealed[i]) w.classList.add('flip'); });
@@ -355,17 +361,7 @@ function playGame(id) {
   toast(`اكتب اسمك وافتح مجلسك، وبعدها اختاروا «${g ? g.name : ''}»`);
 }
 
-async function liveStats() {
-  if (!$('home').classList.contains('hidden')) {
-    try {
-      const s = await fetch('/api/stats').then((r) => r.json());
-      $('liveTxt').textContent = s.online ? `${s.online} متواجد الحين${s.playing ? ` · ${s.playing} ${s.playing > 1 ? 'غرف تلعب' : 'غرفة تلعب'}` : ''}` : 'المجلس مفتوح، كن أول الحاضرين';
-      $('liveFaces').innerHTML = s.faces.map((n) => `<span class="av" style="background:${avColor(n)}">${esc([...n][0])}</span>`).join('');
-      $('live').classList.toggle('busy', s.online > 0);
-    } catch {}
-  }
-  setTimeout(liveStats, 8000);
-}
+
 
 // ---------- تنزيل سمرة كتطبيق ----------
 let installEvt = null;

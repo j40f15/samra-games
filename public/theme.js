@@ -4,9 +4,6 @@ const THEMES = {
   samra:    { name: 'سمرة',      c: '#efe3cc #e6d5b5 #2e2a26 #7d6a55 #7a2a1e #5a1c13 #c8743c #e0a95c #fbf5ea #f8f0e0 #f3e7d1 #d9c3a0' },
   nakhl:    { name: 'نخيل',      c: '#e9e6d3 #dcd8bf #26302a #66705f #2f5d3a #1c3b24 #8a9a4a #d4b25a #fafaf0 #f5f3e6 #ece9d6 #cfc9a8' },
   bahr:     { name: 'بحر',       c: '#e4ebec #d3dfe1 #1f2d36 #5d6f78 #1f4e6e #12324a #3f8a9a #e0b860 #f7fafa #f2f6f6 #e8eff0 #c4d3d7' },
-  ward:     { name: 'ورد طايفي', c: '#f3e3e3 #e9d2d4 #33232a #7f6169 #9a2f5a #641d3a #d0708a #e8b07a #fdf6f6 #faf0f0 #f4e4e6 #e1c3c8' },
-  qahwa:    { name: 'قهوة',      c: '#e8ddd0 #dacbb8 #2b211b #766455 #5a3a24 #3a2414 #a0703f #d6a65e #faf5ee #f5ede2 #ede2d3 #d2bfa6' },
-  khuzama:  { name: 'خزامى',     c: '#e9e4ef #dbd3e4 #2a2433 #6d6479 #5b3d7a #3b2552 #9c7bb8 #e2b35e #faf8fc #f5f2f8 #ece7f2 #cdc3da' },
 };
 
 function themeVars(id) {

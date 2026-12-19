@@ -48,7 +48,7 @@
       <h1>سمرة</h1>
       <div class="tagline"><span>ألعاب السمرة مع الربع</span></div>
       <p class="lede">مجلسك لليالي الحلوة: افتح غرفة، ربعك يمسحون الباركود، وكل واحد يلعب من جواله.</p>
-      <div class="live" id="live"><i class="dot"></i><span class="faces" id="liveFaces"></span><span id="liveTxt">المجلس مفتوح</span></div>
+      
     </div>
     <svg class="dunes" viewBox="0 0 1440 200" preserveAspectRatio="none" aria-hidden="true">
       <path class="d1" d="M0 120 C180 60 360 70 540 110 S900 40 1080 80 S1340 120 1440 90 V200 H0Z"/>
@@ -93,7 +93,7 @@
   <header class="topbar">
     <div class="top-l"><button class="btn small" onclick="leave()">خروج</button><button class="btn small room-theme" onclick="openThemes()" aria-label="غيّر اللون">🎨</button><button class="btn small snd-btn" onclick="toggleSound()" aria-label="الصوت">🔊</button></div>
     <div class="title" id="roomTitle"></div>
-    <div class="top-r"><button class="btn small" onclick="openChamps()" aria-label="أبطال السهرة">🏆</button><button class="btn small" id="rulesBtn" onclick="openRules(state.game.id)" aria-label="القانون">📜<span class="lbl"> القانون</span></button></div>
+    <div class="top-r"><button class="btn small" id="rulesBtn" onclick="openRules(state.game.id)" aria-label="القانون">📜<span class="lbl"> القانون</span></button></div>
   </header>
   <main id="content"></main>
   <footer id="hostBar" class="hostbar hidden">
@@ -123,6 +123,7 @@
 <script src="/sound.js"></script>
 <script src="/app.js"></script>
 <script src="/games.js"></script>
+<script src="/tv.js"></script>
 <script>boot();</script>
 </body>
 </html>
